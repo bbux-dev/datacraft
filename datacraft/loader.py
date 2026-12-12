@@ -179,10 +179,11 @@ class _LoaderImpl(Loader):
             if self.enforce_schema:
                 _validate_schema_for_spec(spec_type, field_spec)
             supplier = handler(field_spec, self)
-        config = field_spec.get('config', {})
         # special case
         if spec_type == 'nested':
             return supplier
+        # includes any config from a config_ref
+        config = utils.load_config(field_spec, self)
         return suppliers.alter(supplier, **config)
 
     def get_ref(self, key: str) -> dict:
