@@ -382,6 +382,8 @@ def list_stats_sampler(data: Union[str, list],
         >>> char_supplier = datacraft.suppliers.list_stats_sampler("#!@#$%^&*()_-~", min=2, mean=4, max=8)
         >>> two_to_eight_chars = char_supplier.next(0)
     """
+    if len(data) == 0:
+        raise SpecException('No values to sample from, data is empty')
     return list_stats_sampler_supplier(data, **kwargs)
 
 
@@ -417,12 +419,17 @@ def list_count_sampler(data: list, **kwargs) -> ValueSupplierInterface:
         >>> pet_supplier.next(0)
         ['pig', 'horse']
     """
+    if len(data) == 0:
+        raise SpecException('No values to sample from, data is empty')
     if 'count' in kwargs or 'count_dist' in kwargs:
         counts = count_supplier(**kwargs)
     else:
         min_cnt = int(kwargs.get('min', 1))
         max_cnt = int(kwargs.get('max', len(data))) + 1
         count_range = list(range(min_cnt, max_cnt))
+        if len(count_range) == 0:
+            raise SpecException(f'Invalid min and max for number of values to sample: min {min_cnt} must not be '
+                                f'larger than max {max_cnt - 1}')
         counts = list_values(count_range, sample=True)
     return ListCountSamplerSupplier(data, counts, kwargs.get('join_with', None))
 

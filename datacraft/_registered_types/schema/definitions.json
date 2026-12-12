@@ -62,28 +62,18 @@
     },
     "cast": {
       "type": "string",
-      "description": "Type to cast values to for field",
+      "description": "Type to cast values to for field. Multiple casts can be applied in order by separating them with a semicolon. See --cast-list for all of the available casts",
       "examples": [
-        "i",
         "int",
-        "f",
         "float",
-        "s",
         "str",
-        "string",
-        "h",
-        "hex"
-      ],
-      "enum": [
-        "i",
-        "int",
-        "f",
-        "float",
-        "s",
-        "str",
-        "string",
-        "h",
-        "hex"
+        "hex",
+        "lower",
+        "upper",
+        "trim",
+        "round2",
+        "zfill5",
+        "int;str"
       ]
     },
     "count": {

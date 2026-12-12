@@ -1,0 +1,150 @@
+{
+  "iteration.schema.json": {
+    "valid": [
+      {
+        "instance": {
+          "type": "iteration"
+        }
+      },
+      {
+        "instance": {
+          "type": "iteration",
+          "config": {
+            "offset": 5
+          }
+        }
+      },
+      {
+        "instance": {
+          "type": "iteration",
+          "config": {
+            "offset": -5
+          }
+        },
+        "note": "negative offset"
+      },
+      {
+        "instance": {
+          "type": "iteration",
+          "config": {
+            "offset": 0,
+            "prefix": "row-"
+          }
+        }
+      }
+    ],
+    "invalid": [
+      {
+        "instance": {},
+        "note": "empty"
+      },
+      {
+        "instance": {
+          "type": "iterations"
+        },
+        "note": "misspelled"
+      },
+      {
+        "instance": {
+          "type": "iteration",
+          "config": {
+            "offset": "five"
+          }
+        },
+        "note": "offset is not a number"
+      },
+      {
+        "instance": {
+          "type": "iteration",
+          "config": {
+            "offset": 1.5
+          }
+        },
+        "note": "offset is not whole number"
+      },
+      {
+        "instance": {
+          "type": "iteration",
+          "config": {
+            "unknown": 1
+          }
+        },
+        "note": "unknown config"
+      }
+    ]
+  },
+  "rownum.schema.json": {
+    "valid": [
+      {
+        "instance": {
+          "type": "rownum"
+        }
+      },
+      {
+        "instance": {
+          "type": "rownum",
+          "config": {
+            "offset": 5
+          }
+        }
+      },
+      {
+        "instance": {
+          "type": "rownum",
+          "config": {
+            "offset": -5
+          }
+        },
+        "note": "negative offset"
+      },
+      {
+        "instance": {
+          "type": "rownum",
+          "config": {
+            "offset": 0,
+            "prefix": "row-"
+          }
+        }
+      }
+    ],
+    "invalid": [
+      {
+        "instance": {},
+        "note": "empty"
+      },
+      {
+        "instance": {
+          "type": "rownums"
+        },
+        "note": "misspelled"
+      },
+      {
+        "instance": {
+          "type": "rownum",
+          "config": {
+            "offset": "five"
+          }
+        },
+        "note": "offset is not a number"
+      },
+      {
+        "instance": {
+          "type": "rownum",
+          "config": {
+            "offset": 1.5
+          }
+        },
+        "note": "offset is not whole number"
+      },
+      {
+        "instance": {
+          "type": "rownum",
+          "config": {
+            "unknown": 1
+          }
+        },
+        "note": "unknown config"
+      }
+    ]
+  }
+}

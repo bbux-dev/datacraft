@@ -171,6 +171,8 @@ def _configure_range_supplier_for_data(field_spec, data):
         step = 1
     else:
         step = data[2]
+    if not step > 0:
+        raise datacraft.SpecException(f'step for range must be larger than zero: {json.dumps(field_spec)}')
     try:
         return datacraft.suppliers.range_supplier(start, end, step, precision=precision)
     except ValueError as err:

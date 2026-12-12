@@ -130,9 +130,9 @@ def _configure_supplier_iso_milliseconds(field_spec: dict, loader: datacraft.Loa
 
 
 @datacraft.registry.types(_DATE_EPOCH_KEY)
-def _configure_date_epoch_supplier(field_spec: dict, _: datacraft.Loader):
+def _configure_date_epoch_supplier(field_spec: dict, loader: datacraft.Loader):
     """ configures the date.epoch value supplier """
-    config = field_spec.get('config', {})
+    config = datacraft.utils.load_config(field_spec, loader)
     return datacraft.suppliers.epoch_date(as_millis=False, **config)
 
 
@@ -144,9 +144,9 @@ def _configure_date_epoch_now_supplier(_: dict, __: datacraft.Loader):
 
 @datacraft.registry.types(_DATE_EPOCH_MS_KEY)
 @datacraft.registry.types(_DATE_EPOCH_MILLIS_KEY)
-def _configure_date_epoch_millis_supplier(field_spec: dict, _: datacraft.Loader):
+def _configure_date_epoch_millis_supplier(field_spec: dict, loader: datacraft.Loader):
     """ configures the date.epoch.ms value supplier """
-    config = field_spec.get('config', {})
+    config = datacraft.utils.load_config(field_spec, loader)
     return datacraft.suppliers.epoch_date(as_millis=True, **config)
 
 

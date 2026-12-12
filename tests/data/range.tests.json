@@ -4,6 +4,8 @@
       {"instance": {"type": "range", "data": [10]}, "note": "upper bound only"},
       {"instance": {"type": "range", "data": [0, 10]}},
       {"instance": {"type": "range", "data": [0, 10, 2]}, "note": "start stop step"},
+      {"instance": {"type": "range", "data": [0, 10, 0.5]}, "note": "float step"},
+      {"instance": {"type": "range", "data": [0.5, 2.5]}, "note": "float bounds"},
       {"instance": {"type": "range", "data": [[0, 10]]}, "note": "single nested"},
       {"instance": {"type": "range", "data": [[0, 10, 2]]}, "note":  "single nested start stop step"},
       {
