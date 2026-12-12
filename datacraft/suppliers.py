@@ -230,13 +230,15 @@ def alter(supplier, **kwargs) -> ValueSupplierInterface:
     Returns:
         supplier with alterations
     """
+    # some suppliers consume the count params themselves, don't apply the count a second time
+    handles_count = isinstance(supplier, MultipleValueSupplier) or getattr(supplier, 'handles_count', False)
     if _is_cast(**kwargs):
         supplier = cast(supplier, cast_to=kwargs.get('cast'))  # type: ignore
     if _is_decorated(**kwargs):
         supplier = decorated(supplier, **kwargs)
     if _is_buffered(**kwargs):
         supplier = buffered(supplier, **kwargs)
-    if _wrap_with_multiple_value(**kwargs):
+    if not handles_count and _wrap_with_multiple_value(**kwargs):
         return MultipleValueSupplier(supplier, count_supplier(**kwargs))
     return supplier
 

@@ -233,6 +233,8 @@ class ListCountSamplerSupplier(ValueSupplierInterface):
     """
     Supplies values by sampling from a list with hard min max and count
     """
+    # count is applied by this supplier, see suppliers.alter
+    handles_count = True
 
     def __init__(self, data: Union[str, list],
                  count_supplier: ValueSupplierInterface,
@@ -342,6 +344,8 @@ class _ListValueSupplier(ValueSupplierInterface):
     """
     Value Supplier implementation for supplying values from lists
     """
+    # count is applied by this supplier, see suppliers.alter
+    handles_count = True
 
     def __init__(self,
                  data: list,
