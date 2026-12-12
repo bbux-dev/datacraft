@@ -331,3 +331,35 @@ def test_infer_empty_lists():
     assert "list" in inferred_spec
     field_spec = inferred_spec["list"]
     assert field_spec["type"] == "values"
+
+
+def test_refs_do_not_leak_between_calls():
+    # mixed date formats produce refs
+    first = from_examples([{"ts": "2024-01-02T03:04:05.123"}, {"ts": "2024-01-02T03:04:05"}])
+    assert "refs" in first
+    second = from_examples([{"name": "bob"}, {"name": "ann"}])
+    assert "refs" not in second
+    # refs from the first call are not changed by later calls
+    third = from_examples([{"ts": "2024-01-02T03:04:05.123456"}, {"ts": "2024-01-02T03:04:05"}])
+    assert set(t["type"] for t in first["refs"].values()) == {"date.iso", "date.iso.ms"}
+    assert set(t["type"] for t in third["refs"].values()) == {"date.iso", "date.iso.us"}
+
+
+@pytest.mark.parametrize("values", [
+    ["55-12-3456", "99-99-9999"],  # phone like
+    ["31-02-2024", "30-02-2024"],  # not real dates
+    ["2024-13-45T99:99:99", "2024-01-01T25:00:00"],
+    ["2024-01-01T00:00:00.123", "2024-02-30T00:00:00.123"],
+])
+def test_date_shaped_strings_that_are_not_dates(values):
+    inferred = from_examples([{"field": value} for value in values])
+    assert not inferred["field"]["type"].startswith("date")
+
+
+def test_inferred_date_keeps_observed_range():
+    values = ["15-03-2021", "01-03-2021", "28-02-2021", "20-03-2021"]
+    inferred = from_examples([{"day": value} for value in values])
+    assert inferred["day"] == {"type": "date", "config": {"start": "28-02-2021", "end": "20-03-2021"}}
+    import datetime
+    generated = [datetime.datetime.strptime(r["day"], "%d-%m-%Y") for r in datacraft.entries(inferred, 50)]
+    assert all(datetime.datetime(2021, 2, 28) <= day <= datetime.datetime(2021, 3, 20) for day in generated)

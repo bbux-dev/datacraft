@@ -67,3 +67,46 @@ def test_invalid_duplication_thresholds(threshold):
 def test_log_level():
     csv_file = os.path.join(test_dir, 'test.csv')
     entrypoint.main(['--csv', csv_file, '-l', 'debug'])
+
+
+def test_wrap_main_exits_non_zero_on_error(mocker):
+    mocker.patch('sys.argv', ['infer-spec', '--csv', '/no/such/file.csv', '-l', 'off'])
+    with pytest.raises(SystemExit) as exc_info:
+        entrypoint.wrap_main()
+    assert exc_info.value.code == 1
+
+
+def test_json_lines_input(tmpdir, capsys):
+    import json
+    path = tmpdir.join('records.jsonl')
+    path.write('{"a": 1}\n{"a": 5}\n\n')
+    entrypoint.main(['--json', str(path), '-l', 'off'])
+    assert json.loads(capsys.readouterr().out) == {"a": {"type": "rand_int_range", "data": [1, 5]}}
+
+
+def test_invalid_json_file_is_an_error(tmpdir):
+    path = tmpdir.join('bad.json')
+    path.write('{"a": ')
+    with pytest.raises(ValueError, match='bad.json'):
+        entrypoint.main(['--json', str(path), '-l', 'off'])
+
+
+def test_dirs_only_use_files_with_matching_extension(tmpdir, capsys):
+    import json
+    tmpdir.join('a.csv').write('id,name\n1,a\n2,b\n')
+    tmpdir.join('notes.txt').write('this is not, a csv file\n"unbalanced')
+    tmpdir.join('b.json').write('[{"other": 1}]')
+    entrypoint.main(['--csv-dir', str(tmpdir), '-l', 'off'])
+    assert set(json.loads(capsys.readouterr().out)) == {"id", "name"}
+    entrypoint.main(['--json-dir', str(tmpdir), '-l', 'off'])
+    assert set(json.loads(capsys.readouterr().out)) == {"other"}
+
+
+def test_csv_dir_warns_when_files_share_column_names(tmpdir, caplog):
+    tmpdir.join('a.csv').write('id,name\n1,a\n2,b\n')
+    tmpdir.join('b.csv').write('id,city\n10,x\n20,y\n')
+    import logging
+    logging.disable(logging.NOTSET)
+    with caplog.at_level(logging.WARNING):
+        entrypoint.main(['--csv-dir', str(tmpdir), '--output', str(tmpdir.join('out.json'))])
+    assert any('id' in record.getMessage() and 'more than one' in record.getMessage() for record in caplog.records)
