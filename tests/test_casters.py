@@ -1,6 +1,7 @@
 import pytest
 
 import datacraft
+from datacraft import casters
 from datacraft.casters import from_config
 
 
@@ -127,3 +128,51 @@ def test_invalid_casting_int():
 def test_invalid_casting_float():
     with pytest.raises(datacraft.SpecException):
         from_config({'cast': 'float'}).cast('456def')
+
+
+def test_zfill_caster_handles_lists():
+    assert casters.get("zfill3").cast([1, 22]) == ["001", "022"]
+
+
+def test_zfill_with_count():
+    spec = {"a": {"type": "values", "data": [1, 2, 3], "config": {"count": 2, "cast": "zfill3"}}}
+    assert datacraft.entries(spec, 1) == [{"a": ["001", "002"]}]
+
+
+@pytest.mark.parametrize("value", [9007199254740993, "9007199254740993", 2 ** 64 + 1])
+def test_int_caster_keeps_precision_for_large_integers(value):
+    assert casters.get("int").cast(value) == int(value)
+    assert casters.get("int").cast([value]) == [int(value)]
+
+
+def test_hex_caster_keeps_precision_for_large_integers():
+    assert casters.get("hex").cast(2 ** 64 + 1) == hex(2 ** 64 + 1)
+
+
+@pytest.mark.parametrize("value,expected", [(1.9, 1), ("1.9", 1), ("-1.9", -1), ("1e3", 1000), (True, 1)])
+def test_int_caster_still_truncates_floats(value, expected):
+    assert casters.get("int").cast(value) == expected
+
+
+@pytest.mark.parametrize("name,value", [
+    ("int", "abc"),
+    ("int", None),
+    ("int", "inf"),
+    ("float", "abc"),
+    ("float", None),
+    ("hex", "abc"),
+    ("hex", None),
+    ("round2", "abc"),
+    ("round", None),
+])
+def test_cast_failures_are_spec_exceptions_with_message(name, value):
+    with pytest.raises(datacraft.SpecException) as exc_info:
+        casters.get(name).cast(value)
+    message = str(exc_info.value)
+    assert repr(value) in message
+    assert name.rstrip("0123456789") in message
+
+
+def test_unknown_caster_in_list_is_spec_exception():
+    with pytest.raises(datacraft.SpecException, match="nope"):
+        casters.get(["int", "nope"])

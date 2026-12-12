@@ -8,6 +8,25 @@ from .exceptions import SpecException
 from .supplier.model import CasterInterface
 
 
+_CAST_ERRORS = (ValueError, TypeError, OverflowError)
+
+
+def _cast_error(value: Any, cast_to: str) -> SpecException:
+    """ creates the exception for a value that could not be cast """
+    return SpecException(f'Unable to cast {value!r} to {cast_to}')
+
+
+def _to_int(value: Any) -> int:
+    """ converts to int without losing precision for large whole numbers """
+    if isinstance(value, int):
+        return int(value)
+    try:
+        return int(value)
+    except ValueError:
+        # things like '1.9' or '1e3'
+        return int(float(value))
+
+
 class _FloatCaster(CasterInterface):
     """
     Casts values to floating point numbers if possible """
@@ -17,8 +36,8 @@ class _FloatCaster(CasterInterface):
             if isinstance(value, list):
                 return [float(val) for val in value]
             return float(value)
-        except ValueError as err:
-            raise SpecException from err
+        except _CAST_ERRORS as err:
+            raise _cast_error(value, 'float') from err
 
 
 class _IntCaster(CasterInterface):
@@ -27,10 +46,10 @@ class _IntCaster(CasterInterface):
     def cast(self, value: Any) -> Union[int, List[int]]:
         try:
             if isinstance(value, list):
-                return [int(float(val)) for val in value]
-            return int(float(value))
-        except ValueError as err:
-            raise SpecException from err
+                return [_to_int(val) for val in value]
+            return _to_int(value)
+        except _CAST_ERRORS as err:
+            raise _cast_error(value, 'int') from err
 
 
 class _StringCaster(CasterInterface):
@@ -48,10 +67,10 @@ class _HexCaster(CasterInterface):
     def cast(self, value: Any) -> Union[str, List[str]]:
         try:
             if isinstance(value, list):
-                return [hex(int(float(val))) for val in value]
-            return hex(int(float(value)))
-        except ValueError as err:
-            raise SpecException from err
+                return [hex(_to_int(val)) for val in value]
+            return hex(_to_int(value))
+        except _CAST_ERRORS as err:
+            raise _cast_error(value, 'hex') from err
 
 
 class _LowerCaster(CasterInterface):
@@ -88,9 +107,12 @@ class _RoundCaster(CasterInterface):
         self.digits = digits
 
     def cast(self, value: Any) -> Union[int, float, List[int], List[float]]:
-        if isinstance(value, list):
-            return [self._round(val) for val in value]
-        return self._round(value)
+        try:
+            if isinstance(value, list):
+                return [self._round(val) for val in value]
+            return self._round(value)
+        except _CAST_ERRORS as err:
+            raise _cast_error(value, 'round') from err
 
     def _round(self, value):
         """ round value to configured digits """
@@ -118,6 +140,8 @@ class _ZFillCaster(CasterInterface):
         self.width = width
 
     def cast(self, value: Any) -> Any:
+        if isinstance(value, list):
+            return [str(val).zfill(self.width) for val in value]
         return str(value).zfill(self.width)
 
 
@@ -168,7 +192,7 @@ def get(name):
         names = name.split(";")
     casters = [_lookup_name(caster_name) for caster_name in names]
     if any(caster is None for caster in casters):
-        raise SpecException('Unknown caster name in: ' + name)
+        raise SpecException(f'Unknown caster name in: {name}')
     if len(casters) == 1:
         return casters[0]
     return _MultiCaster(casters)
