@@ -72,3 +72,24 @@ def test_buffered_supplier_from_spec():
     for i in range(10):
         value = supplier.next(i)
         assert value == supplier.next(i)
+
+
+def test_buffered_supplier_with_gaps_returns_value_for_iteration():
+    """
+    Tests that skipped iterations do not shift which value is returned
+    """
+    wrapped = datacraft.suppliers.range_supplier(0, 100)
+    buffered = datacraft.supplier.common.BufferedValueSupplier(wrapped, buffer_size=5)
+
+    seen = {i: buffered.next(i) for i in (0, 3, 7)}
+    for iteration, value in seen.items():
+        assert buffered.next(iteration) == value
+
+
+def test_buffered_supplier_error_names_iteration():
+    wrapped = datacraft.suppliers.values([1, 2, 3])
+    buffered = datacraft.supplier.common.BufferedValueSupplier(wrapped, buffer_size=2)
+    for i in range(5):
+        buffered.next(i)
+    with pytest.raises(ValueError, match="iteration 0"):
+        buffered.next(0)

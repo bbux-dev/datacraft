@@ -11,7 +11,7 @@ from . import registries, casters, distributions, utils, template_engines
 from .exceptions import SpecException
 from .supplier.common import (SingleValue, MultipleValueSupplier, RotatingSupplierList, DecoratedSupplier,
                               CastingSupplier, RandomRangeSupplier, DistributionBackedSupplier,
-                              BufferedValueSupplier, ListCountSamplerSupplier,
+                              BufferedValueSupplier, ListCountSamplerSupplier, CountDistributionSupplier,
                               list_stats_sampler_supplier, list_value_supplier, weighted_values_explicit, iter_supplier)
 from .supplier.model import Distribution, ValueSupplierInterface, ResettableIterator
 from .supplier.combine import combine_supplier
@@ -151,7 +151,8 @@ def count_supplier(**kwargs) -> ValueSupplierInterface:
     elif isinstance(data, dict):
         supplier = cast(weighted_values(data), cast_to='int')
     elif isinstance(data, Distribution):
-        supplier = cast(distribution_supplier(data), cast_to='int')
+        bounds = (data.start, data.end) if isinstance(data, distributions.UniformDistribution) else None
+        supplier = CountDistributionSupplier(data, bounds)
     else:
         try:
             supplier = constant(int(data))

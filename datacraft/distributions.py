@@ -49,7 +49,7 @@ class BoundedDistribution(Distribution):
 
     def __init__(self,
                  distribution: Distribution,
-                 min_val: float = 0.0,
+                 min_val: Union[float, None] = None,
                  max_val: Union[float, None] = None):
         """
         Args:
@@ -63,9 +63,9 @@ class BoundedDistribution(Distribution):
 
     def next_value(self):
         value = self.distribution.next_value()
-        if self.min and value < self.min:
+        if self.min is not None and value < self.min:
             return self.min
-        if self.max and value > self.max:
+        if self.max is not None and value > self.max:
             return self.max
         return value
 
@@ -120,17 +120,21 @@ def from_string(dist_func_str: str) -> Distribution:
         >>> distribution.next_value()
         22.87795012038216
     """
+    dist_func_str = dist_func_str.strip()
     try:
         open_paren = dist_func_str.index('(')
         close_paren = dist_func_str.index(')')
     except ValueError as value_error:
         raise ValueError('Invalid function format: ' + dist_func_str) from value_error
 
-    if open_paren == 0 or close_paren < open_paren or close_paren != len(dist_func_str.strip()) - 1:
+    if open_paren == 0 or close_paren < open_paren or close_paren != len(dist_func_str) - 1:
         raise ValueError('Invalid function format: ' + dist_func_str)
 
-    name = dist_func_str[0:open_paren]
-    dist_func = registries.Registry.distribution.get(name)
+    name = dist_func_str[0:open_paren].strip()
+    known = registries.Registry.distribution.get_all()
+    if name not in known:
+        raise ValueError(f'Unknown distribution: {name}, valid distributions are: {", ".join(sorted(known))}')
+    dist_func = known[name]
 
     args = dist_func_str[open_paren + 1:close_paren]
     kwargs = _convert_to_kwargs(args)
@@ -145,7 +149,10 @@ def _invalid_args_for_func(dist_func, kwargs):
     """ verifies the args match """
     argspec = inspect.getfullargspec(dist_func)
     expected_args = argspec.args
-    actual_args = list(set(kwargs.keys()) - {'min', 'max'})
+    actual_args = set(kwargs.keys())
+    if argspec.varkw is not None:
+        # only functions that accept extra keyword args support the optional min and max
+        actual_args = actual_args - {'min', 'max'}
     if sorted(actual_args) != sorted(expected_args):
         _log.warning('expected args: %s, actual: %s', expected_args, actual_args)
         return True
