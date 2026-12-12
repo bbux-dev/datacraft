@@ -2,7 +2,7 @@
 import json
 import logging
 
-import importlib_resources as pkg_resources
+from importlib import resources as pkg_resources
 
 from datacraft import ResourceError
 

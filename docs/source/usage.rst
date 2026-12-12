@@ -890,10 +890,17 @@ Custom Types Entry Point
 
 Datacraft provides a way to discover registered types using the ``datacraft.custom_type_loader`` entry point. At load
 time all the entry points for this key are loaded. This allows users to create their own libraries and packages
-that use the :ref:`@datacraft.registry.*<registry_decorators>` decorators. To add an entry point to your setup.cfg or
-setup.py for the `datacraft.custom_type_loader`:
+that use the :ref:`@datacraft.registry.*<registry_decorators>` decorators. To add an entry point to your
+pyproject.toml, setup.cfg or setup.py for the `datacraft.custom_type_loader`:
 
 .. tabs::
+
+   .. tab:: pyproject.toml
+
+      .. code-block:: toml
+
+         [project.entry-points."datacraft.custom_type_loader"]
+         mycustomstuff = "mypackage:load_custom"
 
    .. tab:: setup.cfg
 
