@@ -223,3 +223,8 @@ def test_date_epoch_now_units(type_key, scale):
     after = int(time.time() * scale) + 1
     assert isinstance(value, int)
     assert before <= value <= after
+
+
+def test_date_supplier_function_does_not_require_hour_supplier():
+    supplier = datacraft.suppliers.date(format='%d-%m-%Y', start='01-06-2020', duration_days=1)
+    assert supplier.next(0).endswith('-06-2020')

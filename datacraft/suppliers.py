@@ -253,7 +253,7 @@ def _wrap_with_multiple_value(**kwargs):
 
 def _is_decorated(**kwargs) -> bool:
     """ is this spec a decorated one """
-    return any(key in kwargs for key in ['prefix', 'suffix', 'geo_type', 'quote'])
+    return any(key in kwargs for key in ['prefix', 'suffix', 'quote'])
 
 
 def _is_cast(**kwargs) -> bool:
@@ -596,7 +596,6 @@ def csv(csv_path, **kwargs):
 
 
 _ONE_MB = 1024 * 1024
-_SMALL_ENOUGH_THRESHOLD = 250 * _ONE_MB
 
 
 def _load_csv_data(csv_path, **kwargs):
@@ -646,11 +645,12 @@ def date(**kwargs) -> ValueSupplierInterface:
         end (str): end date string
         offset (int): number of days to shift the duration, positive is back negative is forward
         duration_days (int): number of days after start, default is 30
+        hour_supplier (ValueSupplierInterface): optional supplier for the hour of the day to set on each date
 
     Returns:
         supplier for dates
     """
-    hour_supplier = kwargs.pop('hour_supplier')
+    hour_supplier = kwargs.pop('hour_supplier', None)
     if 'center_date' in kwargs or 'stddev_days' in kwargs:
         return _create_stats_based_date_supplier(hour_supplier, **kwargs)
     return _create_uniform_date_supplier(hour_supplier, **kwargs)
