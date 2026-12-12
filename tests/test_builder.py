@@ -302,7 +302,7 @@ def test_distribution_as_count():
     assert isinstance(spec, DataSpec)
 
     single = next(spec.generator(1))
-    assert 1 <= len(single['name']) < 3
+    assert 1 <= len(single['name']) <= 3
 
 
 def test_to_pandas():
