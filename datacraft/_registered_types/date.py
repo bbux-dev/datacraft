@@ -302,9 +302,10 @@ class _EpochNowSupplier(datacraft.ValueSupplierInterface):
 
     def next(self, iteration):
         current_epoch = time.time_ns()
+        # nanoseconds to milliseconds or seconds
         if self.is_millis:
-            return int(current_epoch / 1000)
-        return int(current_epoch / 1000_000)
+            return current_epoch // 1_000_000
+        return current_epoch // 1_000_000_000
 
 
 @datacraft.registry.types(_DATE_ISO_NOW_KEY)

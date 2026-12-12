@@ -209,3 +209,17 @@ def _date_epoch_spec(**config):
 
 def _date_epoch_ms_spec(**config):
     return builder.spec_builder().add_field('foo', builder.date_epoch_ms(**config)).build()
+
+
+@pytest.mark.parametrize("type_key,scale", [
+    ("date.epoch.now", 1),
+    ("date.epoch.ms.now", 1000),
+    ("date.epoch.millis.now", 1000),
+])
+def test_date_epoch_now_units(type_key, scale):
+    import time
+    before = int(time.time() * scale)
+    value = datacraft.entries({"ts": {"type": type_key}}, 1)[0]["ts"]
+    after = int(time.time() * scale) + 1
+    assert isinstance(value, int)
+    assert before <= value <= after
