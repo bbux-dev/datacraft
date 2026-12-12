@@ -757,7 +757,7 @@ def geo_long(**kwargs) -> ValueSupplierInterface:
     Returns:
         supplier for geo.long type
     """
-    return _configure_geo_type(-90.0, 90.0, '_long', **kwargs)
+    return _configure_geo_type(-180.0, 180.0, '_long', **kwargs)
 
 
 def geo_pair(**kwargs):
