@@ -141,3 +141,19 @@ def _geo_pair_spec(**config):
     return builder.spec_builder() \
         .add_field('pair', builder.geo_pair(**config)) \
         .build()
+
+
+def test_geo_long_default_range_covers_full_globe():
+    values = [r["long"] for r in datacraft.entries({"long": {"type": "geo.long"}}, 500)]
+    assert all(-180 <= v <= 180 for v in values)
+    # with latitude bounds these would never be produced
+    assert any(v > 90 for v in values)
+    assert any(v < -90 for v in values)
+
+
+def test_geo_pair_default_longitude_covers_full_globe():
+    spec = {"pair": {"type": "geo.pair", "config": {"as_list": True}}}
+    longs = [r["pair"][0] for r in datacraft.entries(spec, 500)]
+    lats = [r["pair"][1] for r in datacraft.entries(spec, 500)]
+    assert any(abs(v) > 90 for v in longs)
+    assert all(abs(v) <= 90 for v in lats)

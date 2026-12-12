@@ -1,7 +1,7 @@
 """module for managing entry point loading"""
 from functools import lru_cache
 import logging
-import importlib_metadata as metadata
+from importlib import metadata
 
 _log = logging.getLogger(__name__)
 

@@ -11,7 +11,7 @@ from . import registries, casters, distributions, utils, template_engines
 from .exceptions import SpecException
 from .supplier.common import (SingleValue, MultipleValueSupplier, RotatingSupplierList, DecoratedSupplier,
                               CastingSupplier, RandomRangeSupplier, DistributionBackedSupplier,
-                              BufferedValueSupplier, ListCountSamplerSupplier,
+                              BufferedValueSupplier, ListCountSamplerSupplier, CountDistributionSupplier,
                               list_stats_sampler_supplier, list_value_supplier, weighted_values_explicit, iter_supplier)
 from .supplier.model import Distribution, ValueSupplierInterface, ResettableIterator
 from .supplier.combine import combine_supplier
@@ -151,7 +151,8 @@ def count_supplier(**kwargs) -> ValueSupplierInterface:
     elif isinstance(data, dict):
         supplier = cast(weighted_values(data), cast_to='int')
     elif isinstance(data, Distribution):
-        supplier = cast(distribution_supplier(data), cast_to='int')
+        bounds = (data.start, data.end) if isinstance(data, distributions.UniformDistribution) else None
+        supplier = CountDistributionSupplier(data, bounds)
     else:
         try:
             supplier = constant(int(data))
@@ -230,13 +231,15 @@ def alter(supplier, **kwargs) -> ValueSupplierInterface:
     Returns:
         supplier with alterations
     """
+    # some suppliers consume the count params themselves, don't apply the count a second time
+    handles_count = isinstance(supplier, MultipleValueSupplier) or getattr(supplier, 'handles_count', False)
     if _is_cast(**kwargs):
         supplier = cast(supplier, cast_to=kwargs.get('cast'))  # type: ignore
     if _is_decorated(**kwargs):
         supplier = decorated(supplier, **kwargs)
     if _is_buffered(**kwargs):
         supplier = buffered(supplier, **kwargs)
-    if _wrap_with_multiple_value(**kwargs):
+    if not handles_count and _wrap_with_multiple_value(**kwargs):
         return MultipleValueSupplier(supplier, count_supplier(**kwargs))
     return supplier
 
@@ -250,7 +253,7 @@ def _wrap_with_multiple_value(**kwargs):
 
 def _is_decorated(**kwargs) -> bool:
     """ is this spec a decorated one """
-    return any(key in kwargs for key in ['prefix', 'suffix', 'geo_type', 'quote'])
+    return any(key in kwargs for key in ['prefix', 'suffix', 'quote'])
 
 
 def _is_cast(**kwargs) -> bool:
@@ -325,10 +328,12 @@ def weighted_values(data: dict, config: Union[dict, None] = None) -> ValueSuppli
 def random_range(start: Union[str, int, float],
                  end: Union[str, int, float],
                  precision: Union[str, int, float, None] = None,
-                 count: Union[int, List[int], Dict[str, float], Distribution] = 1) -> ValueSupplierInterface:
+                 count: Union[int, List[int], Dict[str, float], Distribution] = 1,
+                 integers: bool = False) -> ValueSupplierInterface:
     """
     Creates a random range supplier for the start and end parameters with the given precision
-    (number of decimal places)
+    (number of decimal places). If integers is True, whole numbers are uniformly selected from the range with both
+    the start and end included.
 
     Args:
         start: of range
@@ -345,7 +350,7 @@ def random_range(start: Union[str, int, float],
         >>> num_supplier.next(0)
         8.377
     """
-    return RandomRangeSupplier(start, end, precision, count_supplier(data=count))
+    return RandomRangeSupplier(start, end, precision, count_supplier(data=count), integers)
 
 
 def list_stats_sampler(data: Union[str, list],
@@ -377,6 +382,8 @@ def list_stats_sampler(data: Union[str, list],
         >>> char_supplier = datacraft.suppliers.list_stats_sampler("#!@#$%^&*()_-~", min=2, mean=4, max=8)
         >>> two_to_eight_chars = char_supplier.next(0)
     """
+    if len(data) == 0:
+        raise SpecException('No values to sample from, data is empty')
     return list_stats_sampler_supplier(data, **kwargs)
 
 
@@ -412,12 +419,17 @@ def list_count_sampler(data: list, **kwargs) -> ValueSupplierInterface:
         >>> pet_supplier.next(0)
         ['pig', 'horse']
     """
+    if len(data) == 0:
+        raise SpecException('No values to sample from, data is empty')
     if 'count' in kwargs or 'count_dist' in kwargs:
         counts = count_supplier(**kwargs)
     else:
         min_cnt = int(kwargs.get('min', 1))
         max_cnt = int(kwargs.get('max', len(data))) + 1
         count_range = list(range(min_cnt, max_cnt))
+        if len(count_range) == 0:
+            raise SpecException(f'Invalid min and max for number of values to sample: min {min_cnt} must not be '
+                                f'larger than max {max_cnt - 1}')
         counts = list_values(count_range, sample=True)
     return ListCountSamplerSupplier(data, counts, kwargs.get('join_with', None))
 
@@ -584,7 +596,6 @@ def csv(csv_path, **kwargs):
 
 
 _ONE_MB = 1024 * 1024
-_SMALL_ENOUGH_THRESHOLD = 250 * _ONE_MB
 
 
 def _load_csv_data(csv_path, **kwargs):
@@ -634,11 +645,12 @@ def date(**kwargs) -> ValueSupplierInterface:
         end (str): end date string
         offset (int): number of days to shift the duration, positive is back negative is forward
         duration_days (int): number of days after start, default is 30
+        hour_supplier (ValueSupplierInterface): optional supplier for the hour of the day to set on each date
 
     Returns:
         supplier for dates
     """
-    hour_supplier = kwargs.pop('hour_supplier')
+    hour_supplier = kwargs.pop('hour_supplier', None)
     if 'center_date' in kwargs or 'stddev_days' in kwargs:
         return _create_stats_based_date_supplier(hour_supplier, **kwargs)
     return _create_uniform_date_supplier(hour_supplier, **kwargs)
@@ -753,7 +765,7 @@ def geo_long(**kwargs) -> ValueSupplierInterface:
     Returns:
         supplier for geo.long type
     """
-    return _configure_geo_type(-90.0, 90.0, '_long', **kwargs)
+    return _configure_geo_type(-180.0, 180.0, '_long', **kwargs)
 
 
 def geo_pair(**kwargs):

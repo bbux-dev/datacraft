@@ -43,3 +43,11 @@ def test_builder_based_templated():
     spec = spec_builder.build()
     single = list(spec.generator(1))
     assert single == [{'field': 'Health: 20, Dexterity: 15'}]
+
+
+def test_templated_does_not_html_escape_values():
+    spec = {
+        "a": {"type": "templated", "data": "{{ name }}", "refs": ["name"]},
+        "refs": {"name": ["O'Brien & Sons <LLC> \"quoted\""]}
+    }
+    assert datacraft.entries(spec, 1)[0]["a"] == "O'Brien & Sons <LLC> \"quoted\""

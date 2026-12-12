@@ -5,11 +5,17 @@ pushing params from URL form of field?param=value in to config object.
 import re
 import json
 import logging
-from urllib.parse import parse_qs
+from urllib.parse import unquote
 from .exceptions import SpecException
 from . import registries, entrypoints
 
 _log = logging.getLogger(__name__)
+
+# shorthand ?param=value params that are always strings, even when the value looks like a number
+_STRING_PARAMS = frozenset([
+    'prefix', 'suffix', 'quote', 'join_with', 'cast', 'format', 'delimiter', 'quotechar', 'datafile',
+    'escape', 'escape_str', 'config_ref', 'base'
+])
 
 
 @registries.Registry.preprocessors('load-entry-points')
@@ -63,14 +69,16 @@ def _preprocess_csv_select(raw_spec: dict) -> dict:
 
 def _preprocess_csv_select_recursive(raw_spec: dict, is_refs: bool = False) -> dict:
     """process spec slightly different depending if this is the refs section or not"""
-    updated_specs = {}
+    updated_specs = {}  # type: ignore
     for key, spec in raw_spec.items():
         if key == 'refs':
             # run preprocessors on refs too
-            updated_specs['refs'] = _preprocess_csv_select_recursive(spec, True)
+            # merge, since fields before this may have already added config refs
+            updated_specs.setdefault('refs', {}).update(_preprocess_csv_select_recursive(spec, True))
+            continue
         if 'type' in spec and spec['type'] == 'csv_select':
             # convention is that refs have upper case names
-            config_ref_name = _add_config_ref_if_needed(key, is_refs, raw_spec, spec, updated_specs)
+            config_ref_name = _add_config_ref_if_needed(key, is_refs, spec, updated_specs)
             if config_ref_name is None:
                 raise SpecException(f'field {key} in csv_select has invalid configuration for csv type data: {spec}')
             for name, column in spec.get('data', {}).items():
@@ -101,7 +109,7 @@ def _preprocess_csv_select_recursive(raw_spec: dict, is_refs: bool = False) -> d
     return updated_specs
 
 
-def _add_config_ref_if_needed(key, is_refs, raw_spec, spec, updated_specs):
+def _add_config_ref_if_needed(key, is_refs, spec, updated_specs):
     """ adds in the config ref element to appropriate location if it is required.
     If required return name of config ref, if config is empty returns None for name """
     config_ref_name = f'{key}_config_ref'
@@ -116,10 +124,8 @@ def _add_config_ref_if_needed(key, is_refs, raw_spec, spec, updated_specs):
     }
     if is_refs:
         updated_specs[config_ref_name] = config_ref
-    elif 'refs' not in raw_spec:
-        updated_specs['refs'] = {config_ref_name: config_ref}
     else:
-        updated_specs['refs'][config_ref_name] = config_ref
+        updated_specs.setdefault('refs', {})[config_ref_name] = config_ref
     return config_ref_name
 
 
@@ -136,11 +142,6 @@ def _preprocess_nested(raw_spec: dict) -> dict:
         converted spec
     """
     updated_specs = {}  # type: ignore
-    if 'refs' in raw_spec:
-        if 'refs' in updated_specs:
-            updated_specs['refs'].update(_preprocess_spec(raw_spec['refs']))
-        else:
-            updated_specs['refs'] = _preprocess_spec(raw_spec['refs'])
     for key, spec in raw_spec.items():
         if key == 'refs':
             # run preprocessors on refs too
@@ -148,7 +149,8 @@ def _preprocess_nested(raw_spec: dict) -> dict:
             updated_refs = _preprocess_csv_select_recursive(updated_refs, True)
             # in case we have nested nested elements
             updated_refs = _preprocess_nested(updated_refs)
-            updated_specs['refs'] = updated_refs
+            # merge, since nested fields before this may have already hoisted refs to the root
+            updated_specs.setdefault('refs', {}).update(updated_refs)
             continue
 
         if 'type' in spec and spec['type'] == 'nested':
@@ -231,7 +233,7 @@ def _update_no_params(key, spec, updated_specs):
     key may have name:type notation that still needs to be handled
     """
     if ':' in key:
-        newkey, spectype = key.split(':', 2)
+        newkey, spectype = _split_name_and_type(key)
         if not _is_spec_data(spec, spectype):
             spec['type'] = spectype
         else:
@@ -242,7 +244,7 @@ def _update_no_params(key, spec, updated_specs):
     else:
         newkey = key
     # check for conflicts
-    if key in updated_specs:
+    if newkey in updated_specs:
         raise SpecException(f'Field {key} defined multiple times: ' + json.dumps(spec))
 
     spectype = spec.get('type') if isinstance(spec, dict) else None
@@ -269,24 +271,48 @@ def _parse_key(field_name):
 
     2. field?param1=val...
     """
-    parts = re.split(r'\?', field_name)
-    key_type = parts[0].split(':')
-    parsed_query = parse_qs(parts[1])
-
-    if len(key_type) > 1:
-        newkey = key_type[0]
-        spectype = key_type[1]
+    # only the first ? separates the name from the params, values may contain them
+    name_part, query = field_name.split('?', 1)
+    if ':' in name_part:
+        newkey, spectype = _split_name_and_type(name_part)
     else:
-        newkey = parts[0]
+        newkey = name_part
         spectype = None
-    config = {}
-    for key, value in parsed_query.items():
-        if len(value) == 1:
-            config[key.strip()] = value[0]
+    config = {}  # type: ignore
+    for param in query.split('&'):
+        if param.strip() == '':
+            continue
+        key, _, value = param.partition('=')
+        key = unquote(key).strip()
+        value = _coerce_param(key, unquote(value))
+        if key in config:
+            # repeated params become a list of values
+            if not isinstance(config[key], list):
+                config[key] = [config[key]]
+            config[key].append(value)
         else:
-            config[key.strip()] = value
+            config[key] = value
 
     return newkey, spectype, config
+
+
+def _split_name_and_type(key):
+    """ splits name:type form of key """
+    parts = key.split(':')
+    if len(parts) != 2:
+        raise SpecException(f'Invalid field key {key}, expected name:type form')
+    return parts[0], parts[1]
+
+
+def _coerce_param(key, value):
+    """ params are strings by default, numeric looking ones are converted so they match the type schemas """
+    if key in _STRING_PARAMS:
+        return value
+    if re.fullmatch(r'[+-]?\d+', value):
+        return int(value)
+    if re.fullmatch(r'[+-]?(\d+\.\d*|\.\d+)', value):
+        return float(value)
+    return value
 
 
 def _is_spec_data(spec, spectype):

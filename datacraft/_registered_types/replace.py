@@ -16,6 +16,14 @@ _MASKED_KEY = 'masked'
 
 
 @datacraft.registry.schemas(_REPLACE_KEY)
+def _get_replace_schema():
+    """ schema for replace type """
+    schema = schemas.load(_REPLACE_KEY)
+    # only the regex based types support a single string that replaces all values
+    schema['properties']['data']['type'] = 'object'
+    return schema
+
+
 @datacraft.registry.schemas(_MASKED_KEY)
 @datacraft.registry.schemas(_REGEX_REPLACE_KEY)
 def _get_regex_replace_schema():

@@ -188,14 +188,14 @@ parameters explicitly named.  See the table below.
    +--------------+--------------------+---------------+--------------------------------------+
    |              |                    |               | "uniform(start=1, end=3)"            |
    +--------------+--------------------+---------------+--------------------------------------+
-   | guass        | mean,stddev        | min,max       | "gauss(mean=2, stddev=1)"            |
+   | gauss        | mean,stddev        | min,max       | "gauss(mean=2, stddev=1)"            |
    +--------------+--------------------+---------------+--------------------------------------+
-   | guassian     |                    |               | "guassian(mean=7, stddev=1, min=4)"  |
+   | gaussian     |                    |               | "gaussian(mean=7, stddev=1, min=4)"  |
    +--------------+--------------------+---------------+--------------------------------------+
    | normal       |                    |               | "normal(mean=25, stddev=10, max=40)" |
    +--------------+--------------------+---------------+--------------------------------------+
 
-``normal``\ , ``guassian``\ , and ``gauss`` are all aliases for a
+``normal``\ , ``gaussian``\ , and ``gauss`` are all aliases for a
 `Normal Distribution <https://en.wikipedia.org/wiki/Normal_distribution>`_.
 
 Example:

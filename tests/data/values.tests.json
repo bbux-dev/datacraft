@@ -1,6 +1,10 @@
 {
   "values.schema.json": {
     "valid": [
+      {"instance": {"type": "values", "data": "abc", "config": {"cast": "upper"}}, "note": "string caster"},
+      {"instance": {"type": "values", "data": 1.2345, "config": {"cast": "round2"}}, "note": "round caster"},
+      {"instance": {"type": "values", "data": 7, "config": {"cast": "zfill3"}}, "note": "zero fill caster"},
+      {"instance": {"type": "values", "data": "7", "config": {"cast": "int;str"}}, "note": "multiple casters"},
       {"instance": {"type": "values", "data": "constant"}},
       {
         "note": "blank string still a constant",

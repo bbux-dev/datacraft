@@ -7,7 +7,7 @@ import os
 from typing import Union
 
 from .supplier.model import DataSpec
-from .exceptions import ResourceError
+from .exceptions import ResourceError, SpecException
 
 
 # not code hinted type, due to mypy issue recognising importlib.util
@@ -61,12 +61,16 @@ def load_config(field_spec: dict, loader, **kwargs) -> dict:
     if not isinstance(field_spec, dict):
         return kwargs
 
-    config = field_spec.get('config', {})
+    # a new dictionary, so that the config of the spec is not modified
+    config = dict(field_spec.get('config') or {})
     config.update(kwargs)
     refkey = config.get('config_ref')
     if refkey:
         config_ref = loader.get_ref(refkey)
-        config.update(config_ref.get('config', {}))
+        if config_ref is None:
+            raise SpecException(f'config_ref {refkey} not found in refs')
+        # values from the field's own config take precedence over the shared config
+        config = {**config_ref.get('config', {}), **config}
     return config
 
 

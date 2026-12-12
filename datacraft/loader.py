@@ -3,6 +3,7 @@ Loader module is the interface into the datacraft data generation utility.  This
 delegating the handling of various data types.
 """
 
+import copy
 import json
 import logging
 from typing import Any, Dict, Union
@@ -178,10 +179,11 @@ class _LoaderImpl(Loader):
             if self.enforce_schema:
                 _validate_schema_for_spec(spec_type, field_spec)
             supplier = handler(field_spec, self)
-        config = field_spec.get('config', {})
         # special case
         if spec_type == 'nested':
             return supplier
+        # includes any config from a config_ref
+        config = utils.load_config(field_spec, self)
         return suppliers.alter(supplier, **config)
 
     def get_ref(self, key: str) -> dict:
@@ -236,7 +238,8 @@ def preprocess_spec(data_spec: Union[Dict[str, Dict], DataSpec]):
         updated version of the spec after all preprocessors have run on it
     """
     raw_spec = utils.get_raw_spec(data_spec)
-    updated = dict(raw_spec)
+    # preprocessors edit specs in place, don't modify the one that belongs to the caller
+    updated = copy.deepcopy(raw_spec)
     preprocessors = Registry.preprocessors.get_all()
     for name in preprocessors:
         preprocessor_func = Registry.preprocessors.get(name)

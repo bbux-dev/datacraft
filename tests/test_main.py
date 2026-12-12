@@ -1,3 +1,4 @@
+import json
 import os
 
 import catalogue
@@ -120,8 +121,8 @@ def test_parse_spec_and_inline_invalid():
 
 def test_parse_spec_invalid_path():
     args = ['--spec', os.path.join(test_dir, 'spec_not_there.json')]
-    # just for test coverage
-    entrypoint.main(args)
+    with pytest.raises(datacraft.SpecException, match='spec_not_there.json'):
+        entrypoint.main(args)
 
 
 def test_parse_spec_not_json_or_yaml():
@@ -161,8 +162,10 @@ def test_wrap_main(tmpdir):
             '--inline', ' ']
     import sys
     sys.argv = args
-    # for coverage
-    entrypoint.wrap_main()
+    # blank spec is an error, which should be visible to the caller of the command
+    with pytest.raises(SystemExit) as exc_info:
+        entrypoint.wrap_main()
+    assert exc_info.value.code == 1
 
 
 def test_server(tmpdir, mocker):
@@ -179,7 +182,8 @@ def test_var_file_not_there(tmpdir):
             '-i', '5',
             '-o', str(tmpdir),
             '--var-file', '/cant/find/vars.json']
-    entrypoint.main(args)
+    with pytest.raises(datacraft.SpecException, match='/cant/find/vars.json'):
+        entrypoint.main(args)
     assert not os.path.exists(os.path.join(tmpdir, 'generated-0'))
 
 
@@ -259,3 +263,80 @@ def test_type_help_with_filter(tmpdir):
     args = ['--type-help', 'calculate', 'sample', '-o', str(tmpdir)]
     entrypoint.main(args)
     assert os.path.exists(os.path.join(tmpdir, 'type_help.txt'))
+
+
+def test_wrap_main_success_does_not_exit(mocker, capsys):
+    mocker.patch('sys.argv', ['datacraft', '--inline', '{"a": [1]}', '-i', '1', '-f', 'json', '-x', '-l', 'off'])
+    entrypoint.wrap_main()
+    assert json.loads(capsys.readouterr().out) == [{"a": 1}]
+
+
+@pytest.mark.parametrize("args", [
+    ['--spec', '/no/such/spec.json'],
+    ['--inline', '{"a": {"type": "not_a_real_type"}}'],
+    ['--inline', '{"a": [1]}', '--var-file', '/no/such/vars.json'],
+    ['--inline', '{"a": [1]}', '--defaults', '/no/such/defaults.json'],
+])
+def test_wrap_main_exits_non_zero_on_error(args, mocker):
+    mocker.patch('sys.argv', ['datacraft', '-i', '1', '-l', 'off'] + args)
+    with pytest.raises(SystemExit) as exc_info:
+        entrypoint.wrap_main()
+    assert exc_info.value.code == 1
+
+
+def test_module_entry_point_exits_non_zero_without_traceback():
+    import subprocess
+    import sys
+    repo_root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+    result = subprocess.run([sys.executable, '-m', 'datacraft', '--spec', '/no/such/spec.json', '-i', '1'],
+                            cwd=repo_root, capture_output=True, text=True)
+    assert result.returncode == 1
+    assert 'Traceback' not in result.stderr
+    assert '/no/such/spec.json' in result.stderr
+
+
+def test_records_are_formatted_once(capsys):
+    calls = []
+
+    @datacraft.registry.formats('counted-for-test')
+    def _counted(record):
+        calls.append(record)
+        return str(record)
+
+    entrypoint.main(['--inline', '{"a": [1, 2, 3]}', '-i', '3', '-f', 'counted-for-test', '-x', '-r', '1'])
+    assert len(calls) == 3
+    assert capsys.readouterr().out.splitlines() == ["{'a': 1}", "{'a': 2}", "{'a': 3}"]
+
+
+def test_generated_records_are_written_when_later_iteration_fails(capsys):
+    class _FailsOnThird(datacraft.ValueSupplierInterface):
+        def next(self, iteration):
+            if iteration == 2:
+                raise datacraft.SupplierException('boom')
+            return iteration
+
+    @datacraft.registry.types('boom-test')
+    def _fails_on_third(_, __):
+        return _FailsOnThird()
+
+    with pytest.raises(datacraft.SupplierException):
+        entrypoint.main(['--inline', '{"a": {"type": "boom-test"}}', '-i', '5', '-f', 'json', '-x'])
+    assert json.loads(capsys.readouterr().out) == [{"a": 0}, {"a": 1}]
+
+
+@pytest.mark.parametrize("format_args,expected", [
+    (['-f', 'csv'], '1\n'),
+    (['-t', os.path.join(test_dir, 'template.jinja')], None),
+])
+def test_line_oriented_output_to_stdout_is_streamed(format_args, expected, capsys):
+    from datacraft import cli
+    args = cli.parseargs(['--inline', '{"a": [1, 2, 3]}', '-i', '3', '-x'] + format_args)
+    generator = cli.process_args(args)
+    next(generator)
+    # first record is written before the remaining ones are generated
+    first = capsys.readouterr().out
+    assert first != ''
+    if expected:
+        assert first == expected
+    list(generator)
+    assert capsys.readouterr().out.count('\n') >= 2

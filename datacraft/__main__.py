@@ -15,11 +15,12 @@ _log = logging.getLogger(__name__)
 
 
 def wrap_main():
-    """wraps main with try except for SpecException """
+    """wraps main with try except for SpecException, exits with non zero status on error """
     try:
         main(sys.argv[1:])
     except (SpecException, SupplierException) as exc:
         _log.error(str(exc))
+        sys.exit(1)
 
 
 def main(argv):
@@ -70,4 +71,4 @@ def run_server(args):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    wrap_main()

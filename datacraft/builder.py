@@ -263,11 +263,17 @@ class _DataSpecImpl(DataSpec):
         for i in range(0, iterations):
             group, keys = key_provider.get()
             record = {}
-            for key in keys:
-                value = loader.get(key).next(i)
+            try:
+                for key in keys:
+                    value = loader.get(key).next(i)
+                    if output:
+                        output.handle(key, value)
+                    record[key] = value
+            except Exception:
+                # don't lose the records that were already generated
                 if output:
-                    output.handle(key, value)
-                record[key] = value
+                    output.finished_iterations()
+                raise
             if output:
                 output.finished_record(i, group, exclude_internal)
                 if i == iterations - 1:

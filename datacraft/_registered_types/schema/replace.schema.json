@@ -20,12 +20,13 @@
       "description": "any valid defined field or reference from root spec"
     },
     "data": {
-      "type": "object",
-      "description": "Mapping of value in output of referenced supplier to replacement value",
+      "type": ["object", "string"],
+      "description": "Mapping of value in output of referenced supplier to replacement value. For regex_replace and masked, a string to replace all values with",
       "examples": [
         {"00000": "NNNNN"},
         {"SECRET": "REPLACE_THIS"},
-        {"^.*": "XXX-XX-XXXX"}
+        {"^.*": "XXX-XX-XXXX"},
+        "XXX-XX-XXXX"
       ]
     }
   }

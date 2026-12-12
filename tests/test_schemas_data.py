@@ -47,7 +47,10 @@ TEST_FILES = [
     "distribution.tests.json",
     "templated.tests.json",
     "integer.tests.json",
-    "number.tests.json"
+    "number.tests.json",
+    "ip.precise.tests.json",
+    "replace.tests.json",
+    "iteration.tests.json"
 ]
 
 

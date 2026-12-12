@@ -1,3 +1,52 @@
+v0.13.0
+-------
+Bug fix release. Several of the fixes change what is generated or how errors are reported, these are listed first.
+
+Changes in behavior:
+* Python 3.10 or later is required. Tested on 3.10 through 3.14
+* The `datacraft` and `infer-spec` commands exit with status 1 on errors. Previously errors were logged and the exit
+status was 0. A missing spec, var file or defaults file is now an error
+* `date.epoch.now` returns seconds and `date.epoch.ms.now`/`date.epoch.millis.now` return milliseconds. They were
+returning milliseconds and microseconds
+* `geo.long` and the longitude of `geo.pair` default to -180 to 180, they were limited to -90 to 90
+* `rand_int_range` and `integer` include both ends of the range and every value is equally likely. The upper bound was
+never produced and zero was twice as likely for ranges that span zero
+* `range` with a float step or bounds no longer generates values past the end. `[0, 10, 0.5]` ended at 10.5
+* `values` and `sample` with `count` and `as_list` return a single list, not a list of lists
+* `count_dist` values are rounded to the nearest whole number and are never negative. A uniform count distribution
+includes its end
+* `templated` fields and inline templates no longer HTML escape values such as `&`, `<` and `'`
+* Shorthand params that are numbers are converted to numbers, `field?count=2` gives the config `{"count": 2}` not
+`{"count": "2"}`. This allows them to pass schema validation with `--strict`
+* Values in the config of a field take precedence over the ones from its `config_ref`
+* `parse_spec` and `preprocess_spec` no longer modify the spec that is passed in
+* `DataSpec` holds the spec in the dictionary itself. `dict(spec)`, `json.dumps(spec)`, iteration and `==` used to see
+an empty dictionary
+* Bounded distributions honor a `min` or `max` of 0
+* Templates and the `csv` format are written to stdout one record at a time instead of after all records are generated
+
+Fixes:
+* Multiple `csv_select` fields, and `csv_select` or `nested` fields listed before `refs`, no longer lose their refs
+* Duplicate field names are detected for `a` followed by `a:type`. Keys with too many colons are a `SpecException`
+* Large counts from `count_dist` with `as_list` no longer fail with `Buffer index out of range`
+* `zfill` casters handle lists. `int` and `hex` casters keep the value of integers larger than 2**53
+* Cast failures, a missing `config_ref`, an invalid `cidr`, a `range` step that is not positive and specs that leave
+nothing to sample from all raise a `SpecException` that describes the problem
+* Unknown distribution names list the valid ones
+* Records generated before a failure are written, and records are only formatted once
+* Schemas: `ip.precise` accepts all prefix sizes, `regex_replace` and `masked` accept string data, `cast` accepts all
+of the casters. `date.epoch` types honor `config_ref`
+* `suppliers.date` no longer requires the `hour_supplier` argument
+* Inference: refs no longer leak between calls to `from_examples`, strings are only inferred as dates if they are valid
+dates and the `date` type keeps the range that was observed
+* `infer-spec`: reads JSON lines files, only reads `.csv` or `.json`/`.jsonl` files from directories
+
+Packaging:
+* All package metadata is in `pyproject.toml`. Install for development with `pip install -e '.[test]'`
+* License metadata corrected to MIT
+* `setuptools`, `importlib-resources` and `importlib-metadata` are no longer required at run time
+* `flask` and `pandas` can be installed with the `server` and `pandas` extras: `pip install datacraft[server,pandas]`
+
 v0.12.1
 -------
 * Bug fixes for python 3.9 compatibility

@@ -1,0 +1,308 @@
+{
+  "replace.schema.json": {
+    "valid": [
+      {
+        "instance": {
+          "type": "replace",
+          "ref": "field",
+          "data": {
+            "a": "b"
+          }
+        },
+        "note": "mapping"
+      },
+      {
+        "instance": {
+          "type": "replace",
+          "ref": "field",
+          "data": {
+            "a": "b",
+            "c": [
+              "d",
+              "e"
+            ]
+          }
+        },
+        "note": "multiple mappings"
+      },
+      {
+        "instance": {
+          "type": "replace",
+          "ref": "field",
+          "data": {
+            "a": "b"
+          },
+          "config": {
+            "prefix": "x",
+            "cast": "upper"
+          }
+        }
+      }
+    ],
+    "invalid": [
+      {
+        "instance": {},
+        "note": "empty"
+      },
+      {
+        "instance": {
+          "type": "replace",
+          "data": {
+            "a": "b"
+          }
+        },
+        "note": "no ref"
+      },
+      {
+        "instance": {
+          "type": "replace",
+          "ref": "field"
+        },
+        "note": "no data"
+      },
+      {
+        "instance": {
+          "type": "replace",
+          "ref": "field",
+          "data": 42
+        },
+        "note": "data is a number"
+      },
+      {
+        "instance": {
+          "type": "replace",
+          "ref": "field",
+          "data": [
+            "a",
+            "b"
+          ]
+        },
+        "note": "data is a list"
+      },
+      {
+        "instance": {
+          "type": "replace",
+          "ref": [
+            "field"
+          ],
+          "data": {
+            "a": "b"
+          }
+        },
+        "note": "ref is a list"
+      },
+      {
+        "instance": {
+          "type": "replace",
+          "ref": "field",
+          "data": "NNN"
+        },
+        "note": "string data only for regex_replace and masked"
+      }
+    ]
+  },
+  "regex_replace.schema.json": {
+    "valid": [
+      {
+        "instance": {
+          "type": "regex_replace",
+          "ref": "field",
+          "data": {
+            "a": "b"
+          }
+        },
+        "note": "mapping"
+      },
+      {
+        "instance": {
+          "type": "regex_replace",
+          "ref": "field",
+          "data": {
+            "a": "b",
+            "c": [
+              "d",
+              "e"
+            ]
+          }
+        },
+        "note": "multiple mappings"
+      },
+      {
+        "instance": {
+          "type": "regex_replace",
+          "ref": "field",
+          "data": {
+            "a": "b"
+          },
+          "config": {
+            "prefix": "x",
+            "cast": "upper"
+          }
+        }
+      },
+      {
+        "instance": {
+          "type": "regex_replace",
+          "ref": "field",
+          "data": "NNN-NN-NNNN"
+        },
+        "note": "string replaces all values"
+      }
+    ],
+    "invalid": [
+      {
+        "instance": {},
+        "note": "empty"
+      },
+      {
+        "instance": {
+          "type": "regex_replace",
+          "data": {
+            "a": "b"
+          }
+        },
+        "note": "no ref"
+      },
+      {
+        "instance": {
+          "type": "regex_replace",
+          "ref": "field"
+        },
+        "note": "no data"
+      },
+      {
+        "instance": {
+          "type": "regex_replace",
+          "ref": "field",
+          "data": 42
+        },
+        "note": "data is a number"
+      },
+      {
+        "instance": {
+          "type": "regex_replace",
+          "ref": "field",
+          "data": [
+            "a",
+            "b"
+          ]
+        },
+        "note": "data is a list"
+      },
+      {
+        "instance": {
+          "type": "regex_replace",
+          "ref": [
+            "field"
+          ],
+          "data": {
+            "a": "b"
+          }
+        },
+        "note": "ref is a list"
+      }
+    ]
+  },
+  "masked.schema.json": {
+    "valid": [
+      {
+        "instance": {
+          "type": "masked",
+          "ref": "field",
+          "data": {
+            "a": "b"
+          }
+        },
+        "note": "mapping"
+      },
+      {
+        "instance": {
+          "type": "masked",
+          "ref": "field",
+          "data": {
+            "a": "b",
+            "c": [
+              "d",
+              "e"
+            ]
+          }
+        },
+        "note": "multiple mappings"
+      },
+      {
+        "instance": {
+          "type": "masked",
+          "ref": "field",
+          "data": {
+            "a": "b"
+          },
+          "config": {
+            "prefix": "x",
+            "cast": "upper"
+          }
+        }
+      },
+      {
+        "instance": {
+          "type": "masked",
+          "ref": "field",
+          "data": "NNN-NN-NNNN"
+        },
+        "note": "string replaces all values"
+      }
+    ],
+    "invalid": [
+      {
+        "instance": {},
+        "note": "empty"
+      },
+      {
+        "instance": {
+          "type": "masked",
+          "data": {
+            "a": "b"
+          }
+        },
+        "note": "no ref"
+      },
+      {
+        "instance": {
+          "type": "masked",
+          "ref": "field"
+        },
+        "note": "no data"
+      },
+      {
+        "instance": {
+          "type": "masked",
+          "ref": "field",
+          "data": 42
+        },
+        "note": "data is a number"
+      },
+      {
+        "instance": {
+          "type": "masked",
+          "ref": "field",
+          "data": [
+            "a",
+            "b"
+          ]
+        },
+        "note": "data is a list"
+      },
+      {
+        "instance": {
+          "type": "masked",
+          "ref": [
+            "field"
+          ],
+          "data": {
+            "a": "b"
+          }
+        },
+        "note": "ref is a list"
+      }
+    ]
+  }
+}

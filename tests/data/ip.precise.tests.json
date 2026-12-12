@@ -1,12 +1,22 @@
 {
   "ip.precise.schema.json": {
     "valid": [
-      {"instance": {"type": "ip.precise", "config": {"cidr": "192.168.0.0/22"}}}
+      {"instance": {"type": "ip.precise", "config": {"cidr": "192.168.0.0/22"}}},
+      {"instance": {"type": "ip.precise", "config": {"cidr": "10.0.0.0/8"}}, "note": "single digit prefix"},
+      {"instance": {"type": "ip.precise", "config": {"cidr": "10.128.0.0/9"}}, "note": "single digit prefix"},
+      {"instance": {"type": "ip.precise", "config": {"cidr": "0.0.0.0/0"}}, "note": "smallest prefix"},
+      {"instance": {"type": "ip.precise", "config": {"cidr": "192.168.1.1/32"}}, "note": "largest prefix"},
+      {"instance": {"type": "ip.precise", "config": {"cidr": "192.168.0.0/22", "sample": true}}}
     ],
     "invalid": [
       {"instance": {}, "note": "empty"},
       {"instance": {"type": "ip.precises"}, "note": "misspelled"},
-      {"instance": {"type": "ip.precise"}, "note": "no fields or refs or data or stuff?"}
+      {"instance": {"type": "ip.precise", "config": {"cidr": "10.0.0.0/33"}}, "note": "prefix too large"},
+      {"instance": {"type": "ip.precise", "config": {"cidr": "10.0.0.0/99"}}, "note": "prefix too large"},
+      {"instance": {"type": "ip.precise", "config": {"cidr": "10.0.0.0/08"}}, "note": "zero padded prefix"},
+      {"instance": {"type": "ip.precise", "config": {"cidr": "10.0.0.0"}}, "note": "no prefix"},
+      {"instance": {"type": "ip.precise", "config": {"cidr": "10.0.0/8"}}, "note": "missing octet"},
+      {"instance": {"type": "ip.precise", "config": {"cidr": "256.0.0.0/8"}}, "note": "octet too large"}
     ]
   }
 }

@@ -59,3 +59,25 @@ def test_random_range_invalid_data_type(field_type, data):
         spec_builder = builder.spec_builder()
         spec = spec_builder.add_field('test', {'type': field_type, 'data': data}).build()
         next(spec.generator(1))['test']
+
+
+@pytest.mark.parametrize("field_type,data,expected", [
+    ("rand_int_range", [1, 3], {1, 2, 3}),
+    ("integer", [1, 3], {1, 2, 3}),
+    ("rand_int_range", [-2, 2], {-2, -1, 0, 1, 2}),
+    ("rand_int_range", [1.5, 4.5], {2, 3, 4}),
+    ("rand_int_range", [3], {0, 1, 2, 3}),
+])
+def test_random_int_ranges_include_both_bounds(field_type, data, expected):
+    spec = {"field": {"type": field_type, "data": data}}
+    values = [r["field"] for r in datacraft.entries(spec, 500)]
+    assert all(isinstance(v, int) for v in values)
+    assert set(values) == expected
+
+
+def test_random_int_range_is_uniform_across_zero():
+    from collections import Counter
+    spec = {"field": {"type": "rand_int_range", "data": [-1, 1]}}
+    counts = Counter(r["field"] for r in datacraft.entries(spec, 6000))
+    # zero used to be twice as likely as other values
+    assert counts[0] < 2600

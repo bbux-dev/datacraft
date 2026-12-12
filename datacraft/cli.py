@@ -274,6 +274,9 @@ def generator_for_spec(args, spec):
     processor = outputs.processor(args.template, args.format)
     writer = _get_writer(args)
     output = _get_output(args, processor, writer)
+    # the output handler does the formatting of the records, only the server needs the generator to produce the
+    # formatted records. This avoids formatting every record twice.
+    is_server = args.server or args.endpoint_spec
     generator = builder.generator(
         spec,
         args.iterations,
@@ -281,7 +284,7 @@ def generator_for_spec(args, spec):
         data_dir=args.datadir,
         exclude_internal=args.exclude_internal,
         output=output,
-        processor=processor)
+        processor=processor if is_server else None)
     return generator
 
 
@@ -325,10 +328,21 @@ def _get_output(args, processor, writer):
     if processor:
         records_per_file = args.records_per_file
         if records_per_file is None:
-            records_per_file = sys.maxsize
+            if _is_line_oriented_stdout(args):
+                # output is the same if written one record at a time, so no need to hold all the records in memory
+                records_per_file = 1
+            else:
+                records_per_file = sys.maxsize
         return outputs.record_level(processor, writer, records_per_file)
 
     return outputs.single_field(writer, args.printkey)
+
+
+def _is_line_oriented_stdout(args):
+    """ if the records are written to stdout in a format that is the same when each record is written by itself """
+    if args.outdir or args.server or args.endpoint_spec:
+        return False
+    return bool(args.template) or args.format == 'csv'
 
 
 def _load_spec(args):
@@ -359,8 +373,7 @@ def _load_template_vars(args):
     template_vars = {}
     if args.var_file:
         if not os.path.exists(args.var_file):
-            _log.error('Unable to load var file from path: %s', args.var_file)
-            return None
+            raise SpecException(f'Unable to load var file from path: {args.var_file}')
         template_vars = _load_json_or_yaml(args.var_file, {})
     if args.vars:
         for item in args.vars:
@@ -375,8 +388,7 @@ def _load_template_vars(args):
 def _load_json_or_yaml(data_path, template_vars):
     """ attempts to load the data at path as JSON, if that fails tries as YAML """
     if not os.path.exists(data_path):
-        _log.error('Unable to load data from path: %s', data_path)
-        return None
+        raise SpecException(f'Unable to load data from path: {data_path}')
 
     with open(data_path) as f:
         content = f.read()

@@ -6,7 +6,7 @@ modify or wrap the functionality of the core suppliers.
 import math
 from typing import List, Union, Optional
 import random
-from collections import deque
+from collections import OrderedDict
 
 from .model import ValueSupplierInterface, CasterInterface, Distribution, ResettableIterator
 
@@ -129,24 +129,35 @@ class RandomRangeSupplier(ValueSupplierInterface):
                  start: Union[str, int, float],
                  end: Union[str, int, float],
                  precision: Union[str, int, float, None],
-                 count_supplier: ValueSupplierInterface):
+                 count_supplier: ValueSupplierInterface,
+                 integers: bool = False):
         """
         Args:
             start: of range
             end: of range
             precision: decimal places to keep
             count_supplier: to supply number of values to return
+            integers: if only whole numbers should be produced, both start and end are inclusive
         """
         self.start = float(start)
         self.end = float(end)
+        self.integers = integers
+        if integers:
+            self.int_start = math.ceil(min(self.start, self.end))
+            self.int_end = math.floor(max(self.start, self.end))
+            if self.int_start > self.int_end:
+                raise ValueError(f'No integers in range {start} to {end}')
         self.precision = precision
         self.format_str = '{:.' + str(precision) + 'f}'
         self.count_supplier = count_supplier
 
     def next(self, iteration):
         count = self.count_supplier.next(iteration)
-        next_nums = [random.uniform(self.start, self.end) for _ in range(count)]
-        if self.precision is not None:
+        if self.integers:
+            next_nums = [random.randint(self.int_start, self.int_end) for _ in range(count)]
+        else:
+            next_nums = [random.uniform(self.start, self.end) for _ in range(count)]
+        if self.precision is not None and not self.integers:
             next_nums = [float(self.format_str.format(next_num)) for next_num in next_nums]
         if count == 1:
             return next_nums[0]
@@ -184,21 +195,48 @@ class BufferedValueSupplier(ValueSupplierInterface):
             buffer_size: size of buffer to use
         """
         self.wrapped = wrapped
-        self.buffer: deque = deque(maxlen=buffer_size)
+        # keyed by iteration, so that gaps in the iterations do not change which value is returned
+        self.buffer: OrderedDict = OrderedDict()
         self.current = -1
         self.buffer_size = buffer_size
 
     def next(self, iteration):
-        if iteration > self.current:
-            value = self.wrapped.next(iteration)
-            self.buffer.append(value)
-            self.current = iteration
-            return value
+        if iteration in self.buffer:
+            return self.buffer[iteration]
+        if iteration < self.current:
+            raise ValueError(f'Buffer index out of range: iteration {iteration} is no longer buffered, '
+                             f'current iteration is {self.current} and buffer size is {self.buffer_size}')
+        value = self.wrapped.next(iteration)
+        self.buffer[iteration] = value
+        if len(self.buffer) > self.buffer_size:
+            self.buffer.popitem(last=False)
+        self.current = iteration
+        return value
 
-        idx = len(self.buffer) - (self.current - iteration) - 1
-        if idx < 0:
-            raise ValueError('Buffer index out of range')
-        return self.buffer[idx]
+
+class CountDistributionSupplier(ValueSupplierInterface):
+    """
+    Class that supplies whole number counts from a distribution. Values are rounded to the nearest integer and are
+    never negative. Uniform distributions are sampled so that every integer from start to end is equally likely.
+    """
+
+    def __init__(self, distribution: Distribution, uniform_bounds: Optional[tuple] = None):
+        """
+        Args:
+            distribution: to use to generate counts
+            uniform_bounds: (start, end) if the distribution is a uniform one
+        """
+        self.distribution = distribution
+        self.int_range = None
+        if uniform_bounds is not None:
+            low, high = math.ceil(min(uniform_bounds)), math.floor(max(uniform_bounds))
+            if low <= high:
+                self.int_range = (max(low, 0), max(high, 0))
+
+    def next(self, _):
+        if self.int_range:
+            return random.randint(*self.int_range)
+        return max(0, round(self.distribution.next_value()))
 
 
 class WeightedValueSupplier(ValueSupplierInterface):
@@ -233,6 +271,8 @@ class ListCountSamplerSupplier(ValueSupplierInterface):
     """
     Supplies values by sampling from a list with hard min max and count
     """
+    # count is applied by this supplier, see suppliers.alter
+    handles_count = True
 
     def __init__(self, data: Union[str, list],
                  count_supplier: ValueSupplierInterface,
@@ -342,6 +382,8 @@ class _ListValueSupplier(ValueSupplierInterface):
     """
     Value Supplier implementation for supplying values from lists
     """
+    # count is applied by this supplier, see suppliers.alter
+    handles_count = True
 
     def __init__(self,
                  data: list,

@@ -62,8 +62,9 @@ invalid_funcs = [
     "normal()",  # no args
     "uniform(start=20, end=30",  # missing closing paren
     "uniform)start=20, end=30(",  # inverted parens
-    "gauss(mean=33, stddev=5, maximum=50)"  # maximum is not a valid extra arg
-    "gauss(mean=33, stddev=5, )"  # extra comma
+    "gauss(mean=33, stddev=5, maximum=50)",  # maximum is not a valid extra arg
+    "gauss(mean=33, stddev=5, )",  # extra comma
+    "uniform(start=1, end=3, min=2)",  # uniform does not support min or max
 ]
 
 
@@ -100,3 +101,33 @@ def test_invalid_distribution_spec(invalid_func_str, spec_builder):
     spec = spec_builder.build()
     with pytest.raises(ValueError):
         next(spec.generator(1, enforce_schema=True))
+
+
+@pytest.mark.parametrize("func_str,check", [
+    ("normal(mean=0, stddev=5, min=0)", lambda v: v >= 0),
+    ("normal(mean=0, stddev=5, max=0)", lambda v: v <= 0),
+    ("normal(mean=0, stddev=5, min=0, max=0)", lambda v: v == 0),
+])
+def test_bounded_distribution_honors_zero_bounds(func_str, check):
+    distribution = datacraft.distributions.from_string(func_str)
+    assert all(check(distribution.next_value()) for _ in range(500))
+
+
+def test_bounded_distribution_max_only_does_not_imply_min():
+    distribution = datacraft.distributions.from_string("normal(mean=0, stddev=5, max=100)")
+    assert any(distribution.next_value() < 0 for _ in range(500))
+
+
+def test_from_string_unknown_name_lists_valid_names():
+    with pytest.raises(ValueError, match="Unknown distribution.*uniform"):
+        datacraft.distributions.from_string("guassian(mean=7, stddev=1)")
+
+
+@pytest.mark.parametrize("func_str", [
+    " uniform(start=1, end=3)",
+    "uniform (start=1, end=3)",
+    "uniform(start=1, end=3) ",
+])
+def test_from_string_tolerates_whitespace(func_str):
+    value = datacraft.distributions.from_string(func_str).next_value()
+    assert 1 <= value <= 3

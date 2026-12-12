@@ -170,7 +170,9 @@ def _process_jsons(jsons: List[Dict[str, Any]],
 
 class RefsAggregator:
     """Class for adding references to when building inferred specs"""
-    refs = {}  # type: dict
+
+    def __init__(self) -> None:
+        self.refs: dict = {}
 
     def add(self, key: str, val: dict):
         """Add spec to refs section with given key/name
@@ -233,9 +235,10 @@ class ValueListAnalyzer(ABC):
 
 
 class _LookupHandler:
-    ref_agg = RefsAggregator()
 
     def __init__(self, **kwargs):
+        # each handler has its own refs, so they are not shared between calls
+        self.ref_agg = RefsAggregator()
         self.limit = kwargs.get('limit', 0)
         self.limit_weighted = kwargs.get('limit_weighted', False)
         self.duplication_threshold = kwargs.get('duplication_threshold', 0.2)

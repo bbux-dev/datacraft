@@ -62,10 +62,7 @@ class _IpV4PreciseSupplier(ValueSupplierInterface):
         """
         self.net = ipaddress.ip_network(cidr)
         self.sample = sample
-        cnt = 0
-        for _ in self.net:
-            cnt += 1
-        self.size = cnt
+        self.size = self.net.num_addresses
 
     def next(self, iteration):
         if self.sample:

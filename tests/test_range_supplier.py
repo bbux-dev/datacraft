@@ -86,3 +86,18 @@ def test_integer_alias():
     spec = {'type': 'integer', 'data': []}
     values = datacraft.values_for(spec, 10)
     assert len(values) == 10
+
+
+@pytest.mark.parametrize("data,expected", [
+    ([0, 1, 0.5], [0.0, 0.5, 1.0]),
+    ([0, 1, 0.3], [0.0, 0.3, 0.6, 0.9]),
+    ([0.5, 2.5], [0.5, 1.5, 2.5]),
+    ([9, 10, 0.5], [9.0, 9.5, 10.0]),
+    ([1, 5, 2], [1, 3, 5]),
+    ([1, 4], [1, 2, 3, 4]),
+])
+def test_range_end_is_inclusive_and_never_exceeded(data, expected):
+    spec = {"field": {"type": "range", "data": data}}
+    values = [r["field"] for r in datacraft.entries(spec, len(expected) + 1)]
+    # all of the expected values, then wraps around to the start
+    assert values == expected + [expected[0]]

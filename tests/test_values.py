@@ -132,3 +132,23 @@ def test_values_count_as_list():
     assert isinstance(first, list) and len(first) == 2
     second = supplier.next(1)
     assert isinstance(second, list) and len(second) == 3
+
+
+@pytest.mark.parametrize("data,config,expected", [
+    ([1, 2, 3], {"count": 2, "as_list": True}, [1, 2]),
+    ([1, 2, 3], {"count": 1, "as_list": True}, [1]),
+    ("k", {"count": 2, "as_list": True}, ["k", "k"]),
+    ("k", {"count": 1, "as_list": True}, ["k"]),
+    ({"a": 1.0}, {"count": 2, "as_list": True}, ["a", "a"]),
+])
+def test_values_count_with_as_list_is_flat_list(data, config, expected):
+    # count should only be applied once, not once by values and again by the loader
+    spec = {"field": {"type": "values", "data": data, "config": config}}
+    assert datacraft.entries(spec, 1)[0]["field"] == expected
+
+
+def test_sample_count_with_as_list_is_flat_list():
+    spec = {"field": {"type": "sample", "data": [1, 2, 3, 4], "config": {"count": 2, "as_list": True}}}
+    value = datacraft.entries(spec, 1)[0]["field"]
+    assert len(value) == 2
+    assert all(isinstance(v, int) for v in value)
