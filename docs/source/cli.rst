@@ -28,6 +28,26 @@ You can change the logging levels to one of
 ``'critical', 'fatal', 'error', 'warning', 'warn', 'info', 'debug', 'off', 'stop', 'disable'`` by using the ``-l`` or
 ``--log-level`` flag. See example above.
 
+Reproducible Output
+-------------------
+
+By default the generated values are different on every run. Use the ``--seed <number>`` flag to generate the same
+records each time the same spec is run:
+
+.. code-block:: shell
+
+    $ datacraft --inline '{"id:uuid": {}, "handle:cc-word?min=3&max=8": {}}' -i 2 --seed 42 -f json -x -l off
+    $ # run it again and the output is the same
+    $ datacraft --inline '{"id:uuid": {}, "handle:cc-word?min=3&max=8": {}}' -i 2 --seed 42 -f json -x -l off
+
+Things that are not reproducible with a seed:
+
+* dates that do not have a fixed ``start`` or ``center_date``, since the default range is relative to the current time
+* the ``.now`` date types
+* ``uuid`` with ``variant`` 1, which is based on the current time and host
+
+The seed sets the state of the python ``random`` module, so custom types that use ``random`` are reproducible too.
+
 Registry Help
 -------------
 

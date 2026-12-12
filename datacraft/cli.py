@@ -90,6 +90,10 @@ def parseargs(argv):
     group.add_argument('--inline', help='Spec as string')
     parser.add_argument('-i', '--iterations', default=100, type=int,
                         help='Number of Iterations to Execute')
+    parser.add_argument('--seed', default=None, type=int,
+                        help='Seed for the random number generator, the same seed with the same spec will generate '
+                             'the same records. Dates that are relative to the current time, the .now date types '
+                             'and uuid variant 1 are not reproducible')
     parser.add_argument('-o', '--outdir',
                         help='Output directory')
     parser.add_argument('-p', '--outfile-prefix', dest='outfile_prefix',
@@ -284,7 +288,8 @@ def generator_for_spec(args, spec):
         data_dir=args.datadir,
         exclude_internal=args.exclude_internal,
         output=output,
-        processor=processor if is_server else None)
+        processor=processor if is_server else None,
+        seed=args.seed)
     return generator
 
 

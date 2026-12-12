@@ -36,6 +36,7 @@ class DataSpec(dict):
             output: (OutputHandlerInterface): For any field or record level output
             data_dir (str): path the data directory with csv files and such
             enforce_schema (bool): If schema validation should be applied where possible
+            seed (int | str): seeds the random module so that the same records are generated each time
 
         Yields:
             Records or rendered template strings
