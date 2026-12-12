@@ -1,3 +1,6 @@
+import copy
+import os
+
 import pytest
 
 import datacraft
@@ -379,5 +382,97 @@ def test_cnt_substitute_for_count():
     input_spec = {"id:cc-word?cnt=6": {}}
     updated = _preprocess_spec(input_spec)
     config = updated['id']['config']
-    assert config.get('count') == '6'
+    assert config.get('count') == 6
     assert 'cnt' not in config
+
+
+CSV_DIR = os.path.join(os.path.dirname(__file__), 'data')
+
+
+def _csv_select(datafile, data, **config):
+    return {"type": "csv_select", "data": data, "config": {"datafile": datafile, "headers": True, **config}}
+
+
+def test_two_csv_selects_keep_both_config_refs():
+    spec = {
+        "first": _csv_select("test.csv", {"status": 1}),
+        "second": _csv_select("tabs.csv", {"description": 2}, delimiter="\t"),
+    }
+    refs = datacraft.preprocess_spec(spec)["refs"]
+    assert set(refs) == {"first_config_ref", "second_config_ref"}
+    records = datacraft.entries(spec, 1, data_dir=CSV_DIR)
+    assert records == [{"status": "100", "description": "Continue"}]
+
+
+@pytest.mark.parametrize("refs_first", [True, False])
+def test_csv_select_with_refs_section_in_any_order(refs_first):
+    select = _csv_select("test.csv", {"status": 1})
+    refs = {"R": [1, 2]}
+    spec = {"refs": refs, "first": select} if refs_first else {"first": select, "refs": refs}
+    processed = datacraft.preprocess_spec(spec)
+    assert set(processed["refs"]) == {"R", "first_config_ref"}
+    assert datacraft.entries(spec, 1, data_dir=CSV_DIR) == [{"status": "100"}]
+
+
+@pytest.mark.parametrize("refs_first", [True, False])
+def test_nested_csv_select_refs_merged_with_declared_refs(refs_first):
+    outer = {"type": "nested", "fields": {"sel": _csv_select("test.csv", {"status": 1})}}
+    refs = {"R": [1, 2]}
+    spec = {"refs": refs, "outer": outer} if refs_first else {"outer": outer, "refs": refs}
+    processed = datacraft.preprocess_spec(spec)
+    assert set(processed["refs"]) == {"R", "sel_config_ref"}
+    assert datacraft.entries(spec, 1, data_dir=CSV_DIR) == [{"outer": {"status": "100"}}]
+
+
+def test_preprocess_does_not_mutate_callers_spec():
+    raw = {
+        "a:values": {"data": [1, 2]},
+        "b?prefix=x": {"type": "values", "data": [1], "config": {"suffix": "y"}},
+        "n": {"type": "nested", "fields": {"c:values?count=2": [1, 2, 3]}},
+    }
+    before = copy.deepcopy(raw)
+    datacraft.parse_spec(raw)
+    assert raw == before
+    datacraft.preprocess_spec(raw)
+    assert raw == before
+
+
+@pytest.mark.parametrize("spec", [
+    {"a": [1], "a:values": [2]},
+    {"a:values": [2], "a": [1]},
+    {"a": [1], "a?prefix=x": [2]},
+    {"a?prefix=x": [2], "a": [1]},
+])
+def test_duplicate_field_names_detected_in_any_order(spec):
+    with pytest.raises(datacraft.SpecException, match="defined multiple times"):
+        datacraft.preprocess_spec(spec)
+
+
+@pytest.mark.parametrize("key", ["a:values:c", "a:values:c?prefix=x"])
+def test_too_many_colons_in_key_is_spec_exception(key):
+    with pytest.raises(datacraft.SpecException):
+        datacraft.preprocess_spec({key: [2]})
+
+
+@pytest.mark.parametrize("key,expected", [
+    ("f?count=2", {"count": 2}),
+    ("f?mean=2.5&stddev=1", {"mean": 2.5, "stddev": 1}),
+    ("f?count=-1", {"count": -1}),
+    ("f?count=1&count=2", {"count": [1, 2]}),
+    # things that should stay strings
+    ("f?prefix=1", {"prefix": "1"}),
+    ("f?base=192.168", {"base": "192.168"}),
+    ("f?as_list=true", {"as_list": "true"}),
+    ("f?prefix=+", {"prefix": "+"}),
+    ("f?suffix=", {"suffix": ""}),
+    ("f?prefix=who?", {"prefix": "who?"}),
+    ("f?prefix=%26", {"prefix": "&"}),
+])
+def test_parse_key_param_values(key, expected):
+    _, _, config = _parse_key(key)
+    assert config == expected
+
+
+def test_shorthand_numeric_params_pass_schema_enforcement():
+    records = datacraft.entries({"a:values?count=2": [1, 2, 3]}, 1, enforce_schema=True)
+    assert records == [{"a": [1, 2]}]
