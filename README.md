@@ -1,8 +1,8 @@
 Datacraft
 =========
 
-[![Build Status](https://circleci.com/gh/bbux-dev/datacraft/tree/develop.svg?style=shield)](https://circleci.com/gh/bbux-dev/datacraft/tree/main)
-[![codecov](https://codecov.io/gh/bbux-dev/datacraft/branch/develop/graph/badge.svg?token=QFA9QZTQ05)](https://codecov.io/gh/bbux-dev/datacraft)
+[![Build Status](https://circleci.com/gh/bbux-dev/datacraft/tree/main.svg?style=shield)](https://circleci.com/gh/bbux-dev/datacraft/tree/main)
+[![codecov](https://codecov.io/gh/bbux-dev/datacraft/branch/main/graph/badge.svg?token=QFA9QZTQ05)](https://codecov.io/gh/bbux-dev/datacraft)
 
 Datacraft: The Engine for Synthetic Data Generation
 ---------------------------------------------------

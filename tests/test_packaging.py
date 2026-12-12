@@ -48,3 +48,25 @@ def test_version_matches_docs(project):
     with open(os.path.join(ROOT, "docs", "source", "conf.py"), encoding="utf-8") as handle:
         conf = handle.read()
     assert f"version = '{project['version']}'" in conf
+
+
+def test_ci_tests_every_declared_python_version(project):
+    import yaml
+    with open(os.path.join(ROOT, ".circleci", "config.yml"), encoding="utf-8") as handle:
+        config = yaml.safe_load(handle)
+    declared = sorted(c.rsplit(" ", 1)[1] for c in project["classifiers"]
+                      if re.fullmatch(r"Programming Language :: Python :: 3\.\d+", c))
+    tested = set()
+    for workflow in config["workflows"].values():
+        for job in workflow["jobs"]:
+            if isinstance(job, dict):
+                for settings in job.values():
+                    tested.update(settings.get("matrix", {}).get("parameters", {}).get("python-version", []))
+    assert sorted(tested) == declared
+
+
+def test_readme_badges_point_at_default_branch():
+    with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as handle:
+        badges = [line for line in handle.read().splitlines() if line.startswith("[![")]
+    assert badges
+    assert not any("develop" in line for line in badges)
