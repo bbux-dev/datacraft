@@ -11,44 +11,16 @@ class DataSpec(dict):
     Class representing a DataSpec object
     """
     def __init__(self, raw_spec: dict):
-        super().__init__()
-        self.raw_spec = raw_spec
+        super().__init__(raw_spec)
 
-    def __delitem__(self, key):
-        return self.raw_spec.__delitem__(key)
-
-    def __setitem__(self, key, value):
-        return self.raw_spec.__setitem__(key, value)
-
-    def __getitem__(self, key):
-        return self.raw_spec.__getitem__(key)
-
-    def __contains__(self, key):
-        return self.raw_spec.__contains__(key)
-
-    def __repr__(self):
-        return str(self.raw_spec)
-
-    def __str__(self):
-        return str(self.raw_spec)
-
-    def __len__(self):
-        return len(self.raw_spec)
-
-    def get(self, *args, **kwargs):
-        return self.raw_spec.get(*args, **kwargs)
-
-    def items(self):
-        return self.raw_spec.items()
-
-    def keys(self):
-        return self.raw_spec.keys()
-
-    def values(self):
-        return self.raw_spec.values()
+    @property
+    def raw_spec(self) -> dict:
+        """ the underlying spec, this object is the dictionary that holds the spec """
+        return self
 
     def pop(self, k, d=None):
-        return self.raw_spec.pop(k, d)
+        """ unlike a regular dictionary, a missing key returns the default instead of raising an error """
+        return super().pop(k, d)
 
     @abstractmethod
     def generator(self, iterations: int, **kwargs) -> Generator:
