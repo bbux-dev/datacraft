@@ -59,7 +59,8 @@ class _Jinja2StringEngine(RecordProcessor):
     def __init__(self, template_str):
         env = Environment(
             loader=BaseLoader(),
-            autoescape=select_autoescape(['html', 'xml'])
+            # we are generating data, not rendering html, so values should not be html escaped
+            autoescape=False
         )
         self.template = env.from_string(template_str)
 
