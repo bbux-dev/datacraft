@@ -1,6 +1,7 @@
 """module for range_suppliers type datacraft registry functions"""
 import json
 import logging
+import math
 
 import datacraft
 from . import common
@@ -159,7 +160,11 @@ def _configure_range_supplier_for_data(field_spec, data):
     start = data[0]
     # default for built in range function is exclusive end, we want to default to inclusive as this is the
     # more intuitive behavior
-    end = data[1] + 1
+    if datacraft.utils.any_is_float(data):
+        # smallest value larger than the end, so the end is included but nothing past it is
+        end = math.nextafter(float(data[1]), math.inf)
+    else:
+        end = data[1] + 1
     if not end > start:
         raise datacraft.SpecException(f'end element must be larger than start:{json.dumps(field_spec)}')
     if len(data) == 2:
@@ -178,7 +183,7 @@ def _configure_rand_int_range_supplier(field_spec, loader):
     config = datacraft.utils.load_config(field_spec, loader)
     config['cast'] = 'int'
     field_spec['config'] = config
-    return _configure_rand_range_supplier(field_spec, loader)
+    return _configure_rand_range_supplier(field_spec, loader, integers=True)
 
 
 @datacraft.registry.types(_INTEGER_KEY)
@@ -193,7 +198,7 @@ def _configure_integer_supplier(field_spec, loader):
         max_int = 1_000_000_000
         field_spec['data'] = [min_int, max_int]
 
-    return _configure_rand_range_supplier(field_spec, loader)
+    return _configure_rand_range_supplier(field_spec, loader, integers=True)
 
 
 for i in range(1, 8):
@@ -229,7 +234,7 @@ def _configure_number_supplier(field_spec, loader):
 
 
 @datacraft.registry.types(_RAND_RANGE_KEY)
-def _configure_rand_range_supplier(field_spec, loader):
+def _configure_rand_range_supplier(field_spec, loader, integers=False):
     """ configures the random range value supplier """
     if 'data' not in field_spec:
         raise datacraft.SpecException(f'No data element defined for: {json.dumps(field_spec)}')
@@ -240,12 +245,12 @@ def _configure_rand_range_supplier(field_spec, loader):
             f'rand_range specs require data as array with at least one element: {json.dumps(field_spec)}')
 
     if isinstance(data[0], list):
-        suppliers_list = [_configure_rand_range_supplier_for_data(field_spec, subdata) for subdata in data]
+        suppliers_list = [_configure_rand_range_supplier_for_data(field_spec, subdata, integers) for subdata in data]
         return datacraft.suppliers.from_list_of_suppliers(suppliers_list, True)
-    return _configure_rand_range_supplier_for_data(field_spec, data)
+    return _configure_rand_range_supplier_for_data(field_spec, data, integers)
 
 
-def _configure_rand_range_supplier_for_data(field_spec, data):
+def _configure_rand_range_supplier_for_data(field_spec, data, integers=False):
     config = field_spec.get('config', {})
     precision = config.get('precision', None)
     start = 0
@@ -260,4 +265,4 @@ def _configure_rand_range_supplier_for_data(field_spec, data):
 
     # config overrides third data element if specified
     precision = config.get('precision', precision)
-    return datacraft.suppliers.random_range(start, end, precision)
+    return datacraft.suppliers.random_range(start, end, precision, integers=integers)

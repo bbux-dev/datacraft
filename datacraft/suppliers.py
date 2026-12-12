@@ -327,10 +327,12 @@ def weighted_values(data: dict, config: Union[dict, None] = None) -> ValueSuppli
 def random_range(start: Union[str, int, float],
                  end: Union[str, int, float],
                  precision: Union[str, int, float, None] = None,
-                 count: Union[int, List[int], Dict[str, float], Distribution] = 1) -> ValueSupplierInterface:
+                 count: Union[int, List[int], Dict[str, float], Distribution] = 1,
+                 integers: bool = False) -> ValueSupplierInterface:
     """
     Creates a random range supplier for the start and end parameters with the given precision
-    (number of decimal places)
+    (number of decimal places). If integers is True, whole numbers are uniformly selected from the range with both
+    the start and end included.
 
     Args:
         start: of range
@@ -347,7 +349,7 @@ def random_range(start: Union[str, int, float],
         >>> num_supplier.next(0)
         8.377
     """
-    return RandomRangeSupplier(start, end, precision, count_supplier(data=count))
+    return RandomRangeSupplier(start, end, precision, count_supplier(data=count), integers)
 
 
 def list_stats_sampler(data: Union[str, list],

@@ -129,24 +129,35 @@ class RandomRangeSupplier(ValueSupplierInterface):
                  start: Union[str, int, float],
                  end: Union[str, int, float],
                  precision: Union[str, int, float, None],
-                 count_supplier: ValueSupplierInterface):
+                 count_supplier: ValueSupplierInterface,
+                 integers: bool = False):
         """
         Args:
             start: of range
             end: of range
             precision: decimal places to keep
             count_supplier: to supply number of values to return
+            integers: if only whole numbers should be produced, both start and end are inclusive
         """
         self.start = float(start)
         self.end = float(end)
+        self.integers = integers
+        if integers:
+            self.int_start = math.ceil(min(self.start, self.end))
+            self.int_end = math.floor(max(self.start, self.end))
+            if self.int_start > self.int_end:
+                raise ValueError(f'No integers in range {start} to {end}')
         self.precision = precision
         self.format_str = '{:.' + str(precision) + 'f}'
         self.count_supplier = count_supplier
 
     def next(self, iteration):
         count = self.count_supplier.next(iteration)
-        next_nums = [random.uniform(self.start, self.end) for _ in range(count)]
-        if self.precision is not None:
+        if self.integers:
+            next_nums = [random.randint(self.int_start, self.int_end) for _ in range(count)]
+        else:
+            next_nums = [random.uniform(self.start, self.end) for _ in range(count)]
+        if self.precision is not None and not self.integers:
             next_nums = [float(self.format_str.format(next_num)) for next_num in next_nums]
         if count == 1:
             return next_nums[0]
