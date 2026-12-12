@@ -50,6 +50,11 @@ def test_version_matches_docs(project):
     assert f"version = '{project['version']}'" in conf
 
 
+def test_version_is_latest_in_change_log(project):
+    with open(os.path.join(ROOT, "CHANGES.md"), encoding="utf-8") as handle:
+        assert handle.readline().strip() == f"v{project['version']}"
+
+
 def test_ci_tests_every_declared_python_version(project):
     import yaml
     with open(os.path.join(ROOT, ".circleci", "config.yml"), encoding="utf-8") as handle:
