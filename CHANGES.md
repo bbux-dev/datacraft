@@ -1,3 +1,12 @@
+v0.14.0
+-------
+* Added `--seed <number>` command line flag and `seed` keyword argument for `entries`, `generator`, `record_entries`,
+`record_generator`, `values_for` and `DataSpec.generator`. The same seed with the same spec generates the same records.
+The seed sets the state of the python `random` module.
+* `uuid` variants 3, 4 and 5 are created from the `random` module so they are reproducible with a seed
+* Not reproducible with a seed: dates without a fixed `start` or `center_date`, the `.now` date types and `uuid`
+variant 1
+
 v0.13.0
 -------
 Bug fix release. Several of the fixes change what is generated or how errors are reported, these are listed first.
