@@ -8,8 +8,8 @@ project = 'Datacraft'
 copyright = '2025, Brian Buxton'
 author = 'Brian Buxton'
 
-release = '0.13'
-version = '0.13.0'
+release = '0.14'
+version = '0.14.0'
 
 # -- General configuration
 

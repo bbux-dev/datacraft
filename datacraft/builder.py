@@ -4,6 +4,7 @@ Module for parsing and helper functions for specs
 import copy
 import json
 import logging
+import random
 from typing import Dict, List, TypeVar, Type
 from typing import Generator
 from dataclasses import dataclass, fields, MISSING, is_dataclass
@@ -97,6 +98,7 @@ def entries(raw_spec: Dict[str, Dict], iterations: int, **kwargs) -> List[dict]:
         output: (OutputHandlerInterface): For any field or record level output
         data_dir (str): path the data directory with csv files and such
         enforce_schema (bool): If schema validation should be applied where possible
+        seed (int | str): seeds the random module so that the same records are generated each time
 
     Returns:
         the list of N entries/records
@@ -130,6 +132,7 @@ def record_entries(data_class: Type[T], raw_spec: Dict[str, Dict], iterations: i
         output: (OutputHandlerInterface): For any field or record level output.
         data_dir (str): Path to the data directory with CSV files and such.
         enforce_schema (bool): If schema validation should be applied where possible.
+        seed (int | str): seeds the random module so that the same records are generated each time.
 
     Returns:
         List of instances of the data class.
@@ -168,6 +171,7 @@ def generator(raw_spec: Dict[str, Dict], iterations: int, **kwargs) -> Generator
         output: (OutputHandlerInterface): For any field or record level output
         data_dir (str): path the data directory with csv files and such
         enforce_schema (bool): If schema validation should be applied where possible
+        seed (int | str): seeds the random module so that the same records are generated each time
 
     Yields:
         Records or rendered template strings
@@ -193,6 +197,7 @@ def record_generator(data_class: Type[T], raw_spec: Dict[str, Dict], iterations:
         output: (OutputHandlerInterface): For any field or record level output.
         data_dir (str): Path to the data directory with CSV files and such.
         enforce_schema (bool): If schema validation should be applied where possible.
+        seed (int | str): seeds the random module so that the same records are generated each time.
 
     Yields:
         Instances of the data class.
@@ -217,6 +222,7 @@ def values_for(field_spec: Dict[str, Dict], iterations: int, **kwargs) -> List[d
 
     Keyword Args:
         enforce_schema (bool): If schema validation should be applied where possible
+        seed (int | str): seeds the random module so that the same records are generated each time
 
     Returns:
         the list of N values
@@ -255,6 +261,10 @@ class _DataSpecImpl(DataSpec):
         output = kwargs.get('output', None)
         if output is not None and not isinstance(output, OutputHandlerInterface):
             raise TypeError(f"Expected a OutputHandlerInterface, got {type(output).__name__}")
+        seed = kwargs.get('seed', None)
+        if seed is not None:
+            # before the suppliers are created, since some use random values when they are set up
+            random.seed(seed)
 
         loader = field_loader(self.raw_spec, data_dir=data_dir, enforce_schema=enforce_schema)
 

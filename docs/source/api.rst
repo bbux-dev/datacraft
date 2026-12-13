@@ -70,6 +70,31 @@ function.
     for record in datacraft.record_generator(Entry, spec, 3_000_000):
         pass
 
+Reproducible records with `seed`
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+All of the functions that generate records take a ``seed`` keyword argument. The same seed with the same spec
+generates the same records, which is useful when a test fails and you need the data that caused it again.
+
+.. code-block:: python
+
+    import datacraft
+
+    spec = {
+        "id": {"type": "uuid"},
+        "handle": {"type": "cc-word", "config": { "min": 4, "max": 8, "prefix": "@" } }
+    }
+
+    assert datacraft.entries(spec, 3, seed=42) == datacraft.entries(spec, 3, seed=42)
+
+Things that are not reproducible with a seed:
+
+* dates that do not have a fixed ``start`` or ``center_date``, since the default range is relative to the current time
+* the ``.now`` date types
+* ``uuid`` with ``variant`` 1, which is based on the current time and host
+
+The seed sets the state of the python ``random`` module, so custom types that use ``random`` are reproducible too.
+
 `values_for`
 ^^^^^^^^^^^^
 
